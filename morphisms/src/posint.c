@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include "length_prefix_array.c"
+#include <morphisms/length_prefix.h>
 
 int morph_digit_as_char_to_uint8(
     char const * restrict src,
@@ -35,6 +35,20 @@ int morph_digit_as_char_to_uint64(
 
 int morph_digit_as_uint8_to_char(
     uint8_t const * restrict src,
+    char * restrict dst
+) {
+    if ( *src < 10 )
+        *dst = *src + '0';
+    else if( *dst < 16 )
+        *dst = *src - 0xa + 'a';
+    else
+        return -1;
+
+    return 0;
+}
+
+int morph_digit_as_uint64_to_char(
+    uint64_t const * restrict src,
     char * restrict dst
 ) {
     if ( *src < 10 )

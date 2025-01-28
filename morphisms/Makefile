@@ -1,9 +1,13 @@
-TARGETS=lib/posint.so
+LIB_DIR=$(shell pwd)/lib
+TARGETS=lib/libmorph_length_prefix.so lib/libmorph_posint.so test
 
 all: $(TARGETS)
 
-lib/%.so: src/%.c
-	gcc -shared -o $@ -fPIC $<
+lib/libmorph_%.so: src/%.c
+	$(CC) -O3 -shared -o $@ -fPIC -Iinclude $<
+
+test: test.c lib/libmorph_length_prefix.so lib/libmorph_posint.so
+	$(CC) -O3 -L$(LIB_DIR) -o $@ -Iinclude $< -llength_prefix -lposint
 
 clean:
 	rm $(TARGETS)

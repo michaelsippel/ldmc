@@ -1,0 +1,9 @@
+morph_string_as_nullterm_to_length_prefix ()
+    [~<ValueDelim '\0'> Char ~ Ascii]
+--> [~<LengthPrefix x86.UInt64> Char ~ Ascii]
+@lib/array.so:src/array.c
+
+morph_string_as_length_prefix_to_nullterm ()
+    [~<LengthPrefix x86.UInt64> Char ~ Ascii]
+--> [~<ValueDelim '\0'> Char ~ Ascii]
+@lib/array.so:src/array.c
