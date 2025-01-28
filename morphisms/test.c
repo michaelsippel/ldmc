@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <morphisms/length_prefix.h>
+#include <morphisms/length-prefix.h>
 #include <morphisms/posint.h>
 
 int main( int argc, char * argv[] ) {
