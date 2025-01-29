@@ -1,0 +1,8 @@
+[package]
+name = "ldmc"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+chumsky = "0.9.0"
+ariadne = "0.2"
