@@ -1,9 +1,9 @@
 morph_string_as_nullterm_to_length_prefix ()
-    [~<ValueDelim '\0'> Char ~ Ascii]
---> [~<LengthPrefix x86.UInt64> Char ~ Ascii]
+    <Seq~<ValueDelim '\0'> Char ~ Ascii ~ Byte>
+--> <Seq~<LengthPrefix x86.UInt64> Char ~ Ascii ~ Byte>
 @lib/libmorph_length-prefix.so:src/length_prefix.c
 
 morph_string_as_length_prefix_to_nullterm ()
-    [~<LengthPrefix x86.UInt64> Char ~ Ascii]
---> [~<ValueDelim '\0'> Char ~ Ascii]
+    <Seq~<LengthPrefix x86.UInt64> Char ~ Ascii ~ Byte>
+--> <Seq~<ValueDelim '\0'> Char ~ Ascii ~ Byte>
 @lib/libmorph_length-prefix.so:src/length_prefix.c

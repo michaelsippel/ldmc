@@ -11,26 +11,26 @@ morph_digit_as_uint8_to_char (Radix:ℤ_16)
 morph_posint_radix (SrcRadix:ℤ, DstRadix:ℤ)
       ℕ
     ~ <PosInt SrcRadix LittleEndian>
-    ~ [~<LengthPrefix x86.UInt64> <Digit SrcRadix>~x86.UInt64]
+    ~ <Seq~<LengthPrefix x86.UInt64> <Digit SrcRadix>~x86.UInt64>
 -->   ℕ
     ~ <PosInt DstRadix LittleEndian>
-    ~ [~<LengthPrefix x86.UInt64> <Digit DstRadix>~x86.UInt64]
+    ~ <Seq~<LengthPrefix x86.UInt64> <Digit DstRadix>~x86.UInt64>
 @lib/libmorph-posint.so:src/posint.c
 
 morph_posint_endianness (Radix:ℤ)
       ℕ
     ~ <PosInt Radix LittleEndian>
-    ~ [~<LengthPrefix x86.UInt64> <Digit Radix> ~ x86.UInt64]
+    ~ <Seq~<LengthPrefix x86.UInt64> <Digit Radix> ~ x86.UInt64>
 -->   ℕ
     ~ <PosInt Radix BigEndian>
-    ~ [~<LengthPrefix x86.UInt64> <Digit Radix> ~ x86.UInt64]
+    ~ <Seq~<LengthPrefix x86.UInt64> <Digit Radix> ~ x86.UInt64>
 @lib/libmorph-posint.so:src/posint.c
 
 morph_posint_endianness (Radix:ℤ)
       ℕ
     ~ <PosInt Radix BigEndian>
-    ~ [~<LengthPrefix x86.UInt64> <Digit Radix> ~ x86.UInt64]
+    ~ <Seq~<LengthPrefix x86.UInt64> <Digit Radix> ~ x86.UInt64>
 -->   ℕ
     ~ <PosInt Radix LittleEndian>
-    ~ [~<LengthPrefix x86.UInt64> <Digit Radix> ~ x86.UInt64]
+    ~ <Seq~<LengthPrefix x86.UInt64> <Digit Radix> ~ x86.UInt64>
 @lib/libmorph-posint.so:src/posint.c
