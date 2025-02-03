@@ -1,0 +1,6 @@
+*.so
+posint-dec-to-hex-generated-gcc
+posint-dec-to-hex-generated-clang
+posint-dec-to-hex-optimal-gcc
+posint-dec-to-hex-optimal-clang
+
