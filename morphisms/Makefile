@@ -1,5 +1,5 @@
 LIB_DIR=$(shell pwd)/lib
-TARGETS=lib/libmorph_length-prefix.so lib/libmorph_posint.so test
+TARGETS=lib/libmorph_length-prefix.so lib/libmorph_posint.so
 
 all: $(TARGETS)
 
