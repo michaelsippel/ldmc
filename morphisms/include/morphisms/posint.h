@@ -27,7 +27,13 @@ int morph_posint_endianness(
     struct LengthPrefixUInt64Array const * restrict src,
     struct LengthPrefixUInt64Array * restrict dst
 );
-int morph_posint_radix(
+int morph_posint_radix_le(
+    uint64_t const src_radix,
+    uint64_t const dst_radix,
+    struct LengthPrefixUInt64Array const * restrict src,
+    struct LengthPrefixUInt64Array * restrict dst
+);
+int morph_posint_radix_be(
     uint64_t const src_radix,
     uint64_t const dst_radix,
     struct LengthPrefixUInt64Array const * restrict src,

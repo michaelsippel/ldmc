@@ -62,7 +62,7 @@ int morph_posint_endianness(
 
 /* morph radix in little endian
  */
-int morph_posint_radix(
+int morph_posint_radix_le(
     uint64_t const src_radix,
     uint64_t const dst_radix,
 
@@ -80,6 +80,38 @@ int morph_posint_radix(
 
     while( value > 0 ) {
         length_prefix_uint64_array_push( dst, value % dst_radix );
+        value /= dst_radix;
+    }
+
+    return 0;
+}
+
+/* morph radix in little endian
+ */
+int morph_posint_radix_be(
+    uint64_t const src_radix,
+    uint64_t const dst_radix,
+
+    struct LengthPrefixUInt64Array const * restrict src,
+    struct LengthPrefixUInt64Array * restrict dst
+) {
+    uint64_t value = 0;
+
+    for( uint64_t i = 0; i < src->len; ++i ) {
+        value *= src_radix;
+        value += src->items[i];
+    }
+
+    uint64_t v = value;
+    dst->len = 0;
+    while( v ) {
+        dst->len++;
+        v /= dst_radix;
+    }
+
+    uint64_t i = dst->len;
+    while( value > 0 ) {
+        dst->items[--i] = ( dst, value % dst_radix );
         value /= dst_radix;
     }
 
