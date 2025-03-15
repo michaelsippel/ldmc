@@ -335,10 +335,19 @@ impl Morphism for LdmcMorphism {
  */
 fn parser(
     type_dict: Arc<RwLock< BimapTypeDict >>
-) -> impl Parser<char, Vec<LdmcPrimCMorphism>, Error = Simple<char>> {
+) -> impl Parser<char, (String, Vec<LdmcPrimCMorphism>), Error = Simple<char>> {
+
+    just("```")
+    .then(take_until(just("```")))
+    .map(
+        move |(a, (b, c))| {
+            b.iter().collect()
+        }
+    )
 
     // morph name
-    ident().padded()
+    .then(
+        ident().padded()
 
     // type args
     .then(
@@ -383,6 +392,8 @@ fn parser(
             }
         })
         .separated_by(text::newline())
+
+    )
 }
 
 fn main() {
@@ -401,8 +412,9 @@ fn main() {
         let src = std::fs::read_to_string(mb_path.clone()).expect("read");
         let result = parser(type_dict.clone()).parse(src.clone());
         match result {
-            Ok(morphisms) => {
+            Ok((includes, morphisms)) => {
                 eprintln!("[{}] parse ok.", mb_path.bright_yellow());
+                println!("{}", includes);
                 for m in morphisms {
                     morphism_base.add_morphism(LdmcMorphism::Primitive(m));
                 }
@@ -444,7 +456,6 @@ fn main() {
 #include <string.h>
 #include <stdint.h>
 #include <stdbool.h>
-#include <array/length-prefix.h>
 "#);
 
             let mut existing_instantiations = Vec::new();
