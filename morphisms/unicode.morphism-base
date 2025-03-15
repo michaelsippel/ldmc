@@ -1,4 +1,5 @@
 ```
+#include <stdio.h>
 ```
 
 morph_string_as_ascii_to_utf8 ()
