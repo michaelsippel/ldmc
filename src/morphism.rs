@@ -1,7 +1,5 @@
 
-use {
-    laddertypes::{TypeDict, morphism::Morphism},
-};
+use laddertypes::morphism::Morphism;
 
 #[derive(Clone, Debug)]
 pub struct LdmcPrimCMorphism {

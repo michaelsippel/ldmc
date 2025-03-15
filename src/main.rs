@@ -1,3 +1,4 @@
+#![allow(mixed_script_confusables)]
 
 mod morphism;
 mod parser;
@@ -5,13 +6,11 @@ mod c_gen;
 
 use {
     ariadne::{Color, Label, Report, ReportKind, Source},
-    chumsky::{
-        prelude::*, text::*
-    },
+    chumsky::prelude::*,
     laddertypes::{
-        dict::TypeDict, parser::ParseLadderType, subtype_unify, unparser::UnparseLadderType, BimapTypeDict, Morphism, MorphismType
+        parser::ParseLadderType, BimapTypeDict, MorphismType
     },
-    std::{any::Any, sync::{Arc, RwLock}},
+    std::sync::{Arc, RwLock},
     tiny_ansi::TinyAnsi,
 
 
