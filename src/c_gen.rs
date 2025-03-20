@@ -20,15 +20,15 @@ pub fn get_c_repr_type(dict: &mut impl TypeDict, t: laddertypes::TypeTerm, skip_
     match lnf.last() {
         Some(t) => {
             if t == &dict.parse("Byte").expect("parse")
-            || t == &dict.parse("x86.UInt8").expect("parse")
+            || t == &dict.parse("native.UInt8").expect("parse")
             || t == &dict.parse("<StaticLength 8 Bit>").expect("parse")
             {
                 Some("uint8_t".into())
-            } else if t == &dict.parse("x86.UInt16").expect("parse") {
+            } else if t == &dict.parse("native.UInt16").expect("parse") {
                 Some("uint16_t".into())
-            } else if t == &dict.parse("x86.UInt32").expect("parse") {
+            } else if t == &dict.parse("native.UInt32").expect("parse") {
                 Some("uint32_t".into())
-            } else if t == &dict.parse("x86.UInt64").expect("parse") {
+            } else if t == &dict.parse("native.UInt64").expect("parse") {
                 Some("uint64_t".into())
             } else if t == &dict.parse("native.Float").expect("parse") {
                 Some("float".into())
@@ -221,13 +221,13 @@ halo  Ψ = {}
     let is_string = false;
     if let Ok((halo, σ)) = laddertypes::subtype_unify(
         &dst_type,
-        &type_dict.parse("<Seq~<ValueTerminated 0> x86.UInt8>").unwrap()
+        &type_dict.parse("<Seq~<ValueTerminated 0> native.UInt8>").unwrap()
     ) {
         println!(r#"
 printf("%s\n", {});"#, out_buf);
     } else if let Ok((halo, σ)) = laddertypes::subtype_unify(
         &dst_type,
-        &type_dict.parse("<Seq~<LengthPrefix x86.UInt64> x86.UInt8>").unwrap()
+        &type_dict.parse("<Seq~<LengthPrefix native.UInt64> native.UInt8>").unwrap()
     ) {
         println!(r#"
         /* write output

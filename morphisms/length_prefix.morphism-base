@@ -3,9 +3,9 @@
 #include <array/length-prefix.h>
 ```
 
-morph_array_as_valterm_to_lenpfx (Terminator:x86.UInt8)
-    <Seq~<ValueTerminated Terminator> x86.UInt8>
---> <Seq~<LengthPrefix x86.UInt64> x86.UInt8>
+morph_array_as_valterm_to_lenpfx (Terminator:native.UInt8)
+    <Seq~<ValueTerminated Terminator> native.UInt8>
+--> <Seq~<LengthPrefix native.UInt64> native.UInt8>
 ```
     length_prefix_uint64_t_array_uint8_t_clear(dst);
     while( *src != Terminator )
@@ -15,9 +15,9 @@ morph_array_as_valterm_to_lenpfx (Terminator:x86.UInt8)
 ```
 
 
-morph_array_as_lenpfx_to_valterm (Terminator:x86.UInt8)
-    <Seq~<LengthPrefix x86.UInt64> x86.UInt8>
---> <Seq~<ValueTerminated Terminator> x86.UInt8>
+morph_array_as_lenpfx_to_valterm (Terminator:native.UInt8)
+    <Seq~<LengthPrefix native.UInt64> native.UInt8>
+--> <Seq~<ValueTerminated Terminator> native.UInt8>
 ```
     for( uint64_t i = 0; i < src->len; ++i )
         *dst++ = src->items[i];
@@ -28,8 +28,8 @@ morph_array_as_lenpfx_to_valterm (Terminator:x86.UInt8)
 ```
 
 morph_array_as_lenpfx_to_continuation_bit_8 ()
-    <Seq~<LengthPrefix x86.UInt64> x86.UInt8>
---> <Seq~MsbCont x86.UInt8>
+    <Seq~<LengthPrefix native.UInt64> native.UInt8>
+--> <Seq~MsbCont native.UInt8>
 ```
     for( uint64_t i = 0; i < src->len; ++i ) {
         if( src->items[i] & (1<<7) ) {
@@ -46,8 +46,8 @@ morph_array_as_lenpfx_to_continuation_bit_8 ()
 ```
 
 morph_array_as_lenpfx_to_continuation_bit_16 ()
-    <Seq~<LengthPrefix x86.UInt64> x86.UInt16>
---> <Seq~MsbCont x86.UInt16>
+    <Seq~<LengthPrefix native.UInt64> native.UInt16>
+--> <Seq~MsbCont native.UInt16>
 ```
     for( uint64_t i = 0; i < src->len; ++i ) {
         if( src->items[i] & (1<<15) ) {

@@ -25,7 +25,7 @@ fn main() {
     let mut morphism_base = laddertypes::MorphismBase::<LdmcMorphism>::new(vec![
         //type_dict.parse("Seq~MsbCont").expect(""),
         //type_dict.parse("Seq~<ValueTerminated '\\0'>").expect(""),
-        type_dict.parse("Seq~<LengthPrefix x86.UInt64>").expect("")
+        type_dict.parse("Seq~<LengthPrefix native.UInt64>").expect("")
     ]);
 
     let mut args = std::env::args().skip(1);

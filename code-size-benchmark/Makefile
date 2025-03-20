@@ -14,8 +14,8 @@ ldmc:
 
 posint-dec-to-hex-generated.c: ldmc target
 	ldmc \
-	   "ℕ~<PosInt 10 BigEndian>~<Seq~<ValueTerminated '\\0'> <Digit 10>~Char~Ascii~x86.UInt8>" \
-	   "ℕ~<PosInt 16 BigEndian>~<Seq~<ValueTerminated '\\0'> <Digit 16>~Char~Ascii~x86.UInt8>" \
+	   "ℕ~<PosInt 10 BigEndian>~<Seq~<ValueTerminated '\\0'> <Digit 10>~Char~Ascii~native.UInt8>" \
+	   "ℕ~<PosInt 16 BigEndian>~<Seq~<ValueTerminated '\\0'> <Digit 16>~Char~Ascii~native.UInt8>" \
 	   ../morphisms/*.morphism-base >| target/$@
 
 posint-dec-to-hex-generated-gcc: posint-dec-to-hex-generated.c target

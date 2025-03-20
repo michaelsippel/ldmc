@@ -6,11 +6,11 @@
 morph_seqseq_valsep_uint8 (T: Type, SrcDelim: T, DstDelim: T)
       < Seq <Seq T> >
     ~ < ValueSep SrcDelim T >
-    ~ < Seq~<LengthPrefix x86.UInt64> T >
+    ~ < Seq~<LengthPrefix native.UInt64> T >
 
 -->   < Seq <Seq T> >
     ~ < ValueSep DstDelim T >
-    ~ < Seq~<LengthPrefix x86.UInt64> T >
+    ~ < Seq~<LengthPrefix native.UInt64> T >
 ```
     length_prefix_uint64_t_array_uint8_t_clear( dst );
 
@@ -35,13 +35,13 @@ morph_seqseq_valsep_uint8 (T: Type, SrcDelim: T, DstDelim: T)
 morph_seqseq_as_valsep_to_lenpfx (T: Type, Delim: T, EscKey: T)
       < Seq <Seq T> >
     ~ < ValueSep T Delim >
-    ~ < Seq~<LengthPrefix x86.UInt64> T >
+    ~ < Seq~<LengthPrefix native.UInt64> T >
 
---> < Seq~<LengthPrefix x86.UInt64>
-        <Seq~<LengthPrefix x86.UInt64> T >
-        ~ <RefMut < Seq~<LengthPrefix x86.UInt64> T>>
-        ~ x86.Address
-        ~ x86.UInt64
+--> < Seq~<LengthPrefix native.UInt64>
+        <Seq~<LengthPrefix native.UInt64> T >
+        ~ <RefMut < Seq~<LengthPrefix native.UInt64> T>>
+        ~ native.Address
+        ~ native.UInt64
     >
 ```
     length_prefix_uint64_t_array_uint64_t_clear( dst );
@@ -71,15 +71,15 @@ morph_seqseq_as_valsep_to_lenpfx (T: Type, Delim: T, EscKey: T)
 ```
 
 morph_seqeq_as_lenpfx_to_valsep (T: Type, Delim: T, EscKey: T)
-    < Seq~<LengthPrefix x86.UInt64>
-        <Seq~<LengthPrefix x86.UInt64> T >
-        ~ <RefMut < Seq~<LengthPrefix x86.UInt64> T>>
-        ~ x86.Address
-        ~ x86.UInt64
+    < Seq~<LengthPrefix native.UInt64>
+        <Seq~<LengthPrefix native.UInt64> T >
+        ~ <RefMut < Seq~<LengthPrefix native.UInt64> T>>
+        ~ native.Address
+        ~ native.UInt64
     >
 -->   < Seq <Seq T> >
     ~ < ValueSep T Delim >
-    ~ < Seq~<LengthPrefix x86.UInt64> T >
+    ~ < Seq~<LengthPrefix native.UInt64> T >
 ```
     length_prefix_uint64_t_array_uint8_t_clear( dst );
 
