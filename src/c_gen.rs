@@ -295,7 +295,16 @@ int {} ( {} const * restrict src, {} * restrict dst ) {{
         ));
         for (ty_id, kind) in self.type_args.iter() {
             if let Some(val) = σ.get(ty_id) {
-                s.push_str(&format!("    #define {} {}\n", dict.get_typename(&ty_id).unwrap(), encode_type_to_value(dict, val)));
+                eprintln!("val = {}", dict.unparse(&val));
+
+                let type_var_value =
+                    if let Some(c_repr_type) = get_c_repr_type(dict, val.clone(), true) {
+                        c_repr_type
+                    } else {
+                        encode_type_to_value(dict, val)
+                    };
+
+                s.push_str(&format!("    #define {} {}\n", dict.get_typename(&ty_id).unwrap(), type_var_value));
             }
         }
 
