@@ -34,7 +34,7 @@ morph_string_as_utf8_to_ascii ()
 morph_string_as_ascii_to_utf32 ()
      <Seq ~ <ValueTerminated 0>  Char~Ascii~native.UInt8>
 -->  <Seq Char~Unicode>
-    ~ UTF-32LE
+    ~ UTF-32
     ~ <Seq~<ValueTerminated 0> native.UInt32>
 ```
     while( *src ) { *dst++ = *src++; }
@@ -49,7 +49,7 @@ morph_string_as_utf8_to_utf32 ()
     ~ <Seq~<ValueTerminated 0> native.UInt8>
 
 -->   <Seq Char~Unicode>
-    ~ UTF-32LE
+    ~ UTF-32
     ~ <Seq~<ValueTerminated 0> native.UInt32>
 
 ```
