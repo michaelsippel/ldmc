@@ -1,6 +1,6 @@
 use {
-    laddertypes::{TypeDict, TypeTerm, parser::*, unparser::*, morphism::{Morphism, MorphismInstance}},
-    crate::morphism::{LdmcPrimCMorphism, LdmcMorphism}
+    crate::{morphism::{LdmcMorphism, LdmcPrimCMorphism}, struct_layout::{get_type_size, ObjectSize, StructLayout}},
+    laddertypes::{morphism::{Morphism, MorphismInstance}, parser::*, unparser::*, TypeDict, TypeTerm},
 };
 
 /*
@@ -85,7 +85,23 @@ pub fn get_c_repr_type(dict: &mut impl TypeDict, t: laddertypes::TypeTerm, skip_
                             }
                         }
                         else {
-                            None
+
+                            if let Some(layout) = StructLayout::parse(dict, t.clone()) {
+                                let mut c_type = String::from("struct {\n");
+
+                                for (field_name, field_type) in layout.members.iter() {
+                                    let field_c_type = get_c_repr_type(dict, field_type.clone(), false).expect("");
+                                    c_type.push_str(&format!("    {} {};\n",
+                                        field_c_type,
+                                        field_name
+                                    ));
+                                }
+
+                                c_type.push_str("}");
+                                Some(c_type)
+                            } else {
+                                None
+                            }
                         }
                     }
 
@@ -205,14 +221,17 @@ morph {}
 ---> {},
 subst σ = {:?},
 halo  Ψ = {}
-*/"#,
+*/
+{}
+"#,
             type_dict.unparse(&morph_inst.get_type().dst_type.param_normalize().decurry()),
             type_dict.unparse(&morph_inst.m.get_type().src_type),
             type_dict.unparse(&morph_inst.m.get_type().dst_type),
             morph_inst.σ,
             type_dict.unparse(&morph_inst.halo),
+            morph_inst.m.generate_call(type_dict, &morph_inst.σ, i)
         );
-        morph_inst.m.generate_call(type_dict, &morph_inst.σ, i);
+
         i += 1;
     }
 
@@ -322,7 +341,42 @@ int {} ( {} const * restrict src, {} * restrict dst ) {{
 }
 
 impl LdmcMorphism {
-    pub fn generate_call(&self, dict: &mut impl TypeDict, σ: &std::collections::HashMap<laddertypes::TypeID, laddertypes::TypeTerm>, i: u64) {
+    pub fn into_prim_c_morphism(self, dict: &mut impl laddertypes::TypeDict, symbol: String, σ: &std::collections::HashMap<laddertypes::TypeID, laddertypes::TypeTerm>) -> LdmcPrimCMorphism {
+
+        let src_type = self.get_type().src_type.clone().apply_substitution(&|k| σ.get(k).cloned()).clone();
+        let dst_type = self.get_type().dst_type.clone().apply_substitution(&|k| σ.get(k).cloned()).clone();
+
+        let src_c_type = get_c_repr_type(dict, src_type.clone(), true).expect("cant get c-repr type for src type");
+        let dst_c_type = get_c_repr_type(dict, dst_type.clone(), true).expect("cant get c-repr type for src type");
+
+        let c_source =
+            format!("
+typedef {} {}_src_t;
+
+typedef {} {}_dst_t;
+
+int {} ( {}_src_t const * restrict src, {}_dst_t * restrict dst )
+{{
+{}
+    return 0;
+}}
+                ",
+                src_c_type, symbol,
+                dst_c_type, symbol,
+                symbol, symbol, symbol,
+                self.generate_call(dict, σ, 0)
+            );
+
+        LdmcPrimCMorphism {
+            symbol,
+            type_args: Vec::new(),
+            src_type,
+            dst_type,
+            c_source
+        }
+    }
+
+    pub fn generate_call(&self, dict: &mut impl TypeDict, σ: &std::collections::HashMap<laddertypes::TypeID, laddertypes::TypeTerm>, i: u64) -> String {
         match self {
             LdmcMorphism::Primitive(prim_morph) => {
                 let src_c_type = get_c_repr_type(dict, prim_morph.src_type.clone().apply_substitution(&|k| σ.get(k).cloned()).clone(), true).expect("cant get c-repr type for src type");
@@ -331,17 +385,16 @@ impl LdmcMorphism {
                 let src_buf = if i%2 == 0 { "bufA" } else { "bufB" };
                 let dst_buf = if i%2 == 0 { "bufB" } else { "bufA" };
 
-                println!(r#"
-    {}
+                format!(r#"
+    {{
             {} const * restrict src = (void*) {};
             {} * restrict dst = (void*) {};
             {} ( src, dst );
-    {}"#,
-                    '{',
+    }}"#,
                     src_c_type, src_buf,
                     dst_c_type, dst_buf,
                     prim_morph.instantiated_symbol_name(dict, σ),
-                    '}');
+                )
             }
             LdmcMorphism::LengthPrefixMap { length_prefix_type, item_morph } => {
                 let src_type = self.get_type().src_type.clone().apply_substitution(&|k| σ.get(k).cloned()).clone();
@@ -383,18 +436,17 @@ impl LdmcMorphism {
 
                 let src_buf = if i%2 == 0 { "bufA" } else { "bufB" };
                 let dst_buf = if i%2 == 0 { "bufB" } else { "bufA" };
-                println!(r#"
-    {}
+                format!(r#"
+    {{
             {} const * restrict src = (void*) {};
             {} * restrict dst = (void*) {};
             {} ( {}, src, dst );
-    {}"#,
-            '{',
+    }}"#,
                     src_c_type, src_buf,
                     dst_c_type, dst_buf,
                     map_fn,
                     item_morph.instantiated_symbol_name(dict, σ),
-                    '}');
+                )
             }
             LdmcMorphism::ValueDelimMap { delim, item_morph } => {
                 let src_c_type = get_c_repr_type(dict, item_morph.src_type.clone(), false).expect("cant get c-repr type for src type");
@@ -402,17 +454,54 @@ impl LdmcMorphism {
 
                 let src_buf = if i%2 == 0 { "bufA" } else { "bufB" };
                 let dst_buf = if i%2 == 0 { "bufB" } else { "bufA" };
-                println!(r#"
-    {}
+                format!(r#"
+    {{
             {} const * restrict src = (void*) {};
             {} * restrict dst = (void*) {};
             value_delim_array_map_8_to_64( {}, src, dst );
-    {}"#,
-            '{',
+    }}"#,
                     src_c_type, src_buf,
                     dst_c_type, dst_buf,
-                    item_morph.instantiated_symbol_name(dict, σ),
-                    '}');
+                    item_morph.instantiated_symbol_name(dict, σ)
+                )
+            },
+
+            LdmcMorphism::StructMap { src_struct, dst_struct, member_morphisms } => {
+                let mut output = String::new();
+                for member_morph in member_morphisms.iter() {
+                    if let Some(m) = member_morph.item_morph.as_ref() {
+                        //let src_c_type = get_c_repr_type(dict, m.src_type.clone(), false).expect("cant get c-repr type for field member");
+                        //let dst_c_type = get_c_repr_type(dict, m.dst_type.clone(), false).expect("cant get c-repr type for field member");
+
+                        output.push_str(&format!("    {} ( &src->{}, &dst->{} );\n",
+                            m.instantiated_symbol_name(dict, σ),
+                            member_morph.field_name,
+                            member_morph.field_name
+                        ));
+                    } else {
+                        let mut field_type = None;
+                        for (field_name, ft) in src_struct.members.iter() {
+                            if field_name == &member_morph.field_name {
+                                field_type = Some(ft);
+                            }
+                        }
+
+                        let field_type = field_type.expect("cant get field member type");
+                        //if let Some(field_c_type) = get_c_repr_type(dict, field_type.clone(), false).expect("cat get c-repr type for field member");
+
+                        match  get_type_size(dict, field_type.clone()) {
+                            ObjectSize::Static(size) => {
+                                output.push_str(&format!("    memcpy( &dst->{}, &src->{}, sizeof(dst->{}) );\n",
+                                    member_morph.field_name, member_morph.field_name, member_morph.field_name
+                                ));
+                            }
+                            _ => {
+                                eprintln!("cant assign field of unknown size!");
+                            }
+                        }
+                    }
+                }
+                output
             }
         }
     }
