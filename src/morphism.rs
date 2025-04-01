@@ -1,44 +1,16 @@
 
-use laddertypes::{morphism::Morphism, morphism_base::MorphismBase};
-use crate::{c_gen::encode_type_to_symbol, struct_layout::StructLayout};
+use laddertypes::{morphism::Morphism, morphism_base::MorphismBase, morphism_path::ShortestPathProblem, morphism_sugared::{SugaredMorphism, SugaredMorphismType}, SugaredStructMember};
+use crate::{c_gen_types::encode_type_to_symbol, struct_layout::StructLayout};
 
-#[derive(Clone, Debug)]
-pub struct LdmcPrimCMorphism {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LdmcPrimMorph {
     pub symbol: String,
     pub type_args: Vec<(laddertypes::TypeID, String)>,
-    pub src_type: laddertypes::TypeTerm,
-    pub dst_type: laddertypes::TypeTerm,
+    pub ty: SugaredMorphismType,
     pub c_source: String
 }
 
-#[derive(Clone)]
-pub struct StructFieldMorphism {
-    pub field_name: String,
-    pub item_morph: Option<Box<LdmcPrimCMorphism>>,
-    pub src_offset: u64,
-    pub dst_offset: u64,
-}
-
-#[derive(Clone)]
-pub enum LdmcMorphism {
-    Primitive( LdmcPrimCMorphism ),
-    //Chain(Vec< LdmcPrimCMorphism >),
-    LengthPrefixMap{
-        length_prefix_type: laddertypes::TypeTerm,
-        item_morph: Box<LdmcPrimCMorphism>
-    },
-    ValueDelimMap{
-        delim: u64,
-        item_morph: Box<LdmcPrimCMorphism>
-    },
-    StructMap{
-        src_struct: StructLayout,
-        dst_struct: StructLayout,
-        member_morphisms: Vec<StructFieldMorphism>
-    }
-}
-
-impl LdmcMorphism {
+impl LdmcPrimMorph {
     /*
     pub fn into_prim_c_morphism(self, dict: &mut impl laddertypes::TypeDict, symbol: String) -> LdmcPrimCMorphism {
 
@@ -65,20 +37,22 @@ impl LdmcMorphism {
         }
     }
 */
+/*
+
     pub fn new_struct_map(
         dict: &mut impl laddertypes::TypeDict,
-        morph_base: &MorphismBase<LdmcMorphism>,
+        morph_base: &MorphismBase<LdmcPrimMorph>,
         src: laddertypes::TypeTerm,
         dst: laddertypes::TypeTerm,
     ) -> Self {
-        let src_struct = StructLayout::parse(dict, src).expect("cant parse src struct layout");
-        let dst_struct = StructLayout::parse(dict, dst).expect("cant parse dst struct layout");
+        let src_struct = StructLayout::parse(dict, &src).expect("cant parse src struct layout");
+        let dst_struct = StructLayout::parse(dict, &dst).expect("cant parse dst struct layout");
 
         let mut member_morphisms = Vec::new();
 
-        for (field_name, dst_type) in dst_struct.members.iter() {
+        for SugaredStructMember{ symbol: field_name, ty: dst_type } in dst_struct.members.iter() {
             let mut src_type = None;
-            for (src_name, st) in src_struct.members.iter() {
+            for SugaredStructMember{ symbol: src_name, ty: st } in src_struct.members.iter() {
                 if src_name == field_name {
                     src_type = Some(st.clone());
                 }
@@ -95,14 +69,19 @@ impl LdmcMorphism {
                     }
                 );
             } else {
-                match morph_base.find_morphism(
-                    &laddertypes::MorphismType {
-                        src_type: src_type.clone(),
-                        dst_type: dst_type.clone()
-                    },
-                    dict
-                ) {
-                    Some(item_morph) => {
+                match ShortestPathProblem::new(
+                    &morph_base,
+                    laddertypes::MorphismType {
+                        src_type: src_type.clone().desugar(dict),
+                        dst_type: dst_type.clone().desugar(dict)
+                    }
+                ).solve()
+                {
+                    Some(path) => {
+
+                        let src_type = src_type.clone().desugar(dict);
+                        let dst_type = dst_type.clone().desugar(dict);
+
                         let morph_symb = format!("morph_{}_to_{}",
                             encode_type_to_symbol(dict, &src_type),
                             encode_type_to_symbol(dict, &dst_type)
@@ -110,7 +89,7 @@ impl LdmcMorphism {
                         member_morphisms.push(
                             StructFieldMorphism {
                                 field_name: field_name.to_string(),
-                                item_morph: Some(Box::new(item_morph.m.into_prim_c_morphism(dict, morph_symb, &item_morph.σ))),
+                                item_morph: None,//Some(Box::new(item_morph.m.into_prim_c_morphism(dict, morph_symb, &item_morph.σ))),
                                 src_offset: src_struct.get_offset( field_name ),
                                 dst_offset: dst_struct.get_offset( field_name ),
                             }
@@ -124,13 +103,20 @@ impl LdmcMorphism {
             }
         }
 
-        LdmcMorphism::StructMap {
+        LdmcPrimMorph::StructMap {
             src_struct, dst_struct,
             member_morphisms
         }
     }
+    */
 }
 
+impl SugaredMorphism for LdmcPrimMorph {
+    fn get_type(&self) -> SugaredMorphismType {
+        self.ty.clone()
+    }
+}
+/*
 impl Morphism for LdmcMorphism {
     fn weight(&self) -> u64 {
         1
@@ -188,3 +174,4 @@ impl Morphism for LdmcMorphism {
         }
     }
 }
+*/

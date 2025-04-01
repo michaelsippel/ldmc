@@ -1,11 +1,7 @@
 use {
-    chumsky::{
+    crate::morphism::LdmcPrimMorph, chumsky::{
         prelude::*, text::*
-    },
-    std::sync::{Arc, RwLock},
-
-    laddertypes::{TypeDict, BimapTypeDict, parser::*},
-    crate::morphism::LdmcPrimCMorphism
+    }, laddertypes::{morphism_sugared::SugaredMorphismType, parser::*, BimapTypeDict, TypeDict}, std::sync::{Arc, RwLock}
 };
 
 /* morphism-base text format:
@@ -18,7 +14,7 @@ use {
  */
 pub fn morphism_base_parser(
     type_dict: Arc<RwLock< BimapTypeDict >>
-) -> impl Parser<char, (String, Vec<LdmcPrimCMorphism>), Error = Simple<char>> {
+) -> impl Parser<char, (String, Vec<LdmcPrimMorph>), Error = Simple<char>> {
 
     just("```")
     .then(take_until(just("```")))
@@ -63,14 +59,16 @@ pub fn morphism_base_parser(
                 ty_args.push((var_id, kind));
             }
 
-            let src_type = type_dict.parse(&src_type.iter().collect::<String>()).expect("couldnt parse src type");
-            let dst_type = type_dict.parse(&dst_type.iter().collect::<String>()).expect("couldnt parse dst type");
+            let src_type = type_dict.parse(&src_type.iter().collect::<String>()).expect("couldnt parse src type").sugar(&mut *type_dict);
+            let dst_type = type_dict.parse(&dst_type.iter().collect::<String>()).expect("couldnt parse dst type").sugar(&mut *type_dict);
 
-            LdmcPrimCMorphism {
+            LdmcPrimMorph {
                 symbol,
                 type_args: ty_args,
-                src_type,
-                dst_type,
+                ty: SugaredMorphismType{
+                    src_type,
+                    dst_type
+                },
                 c_source
             }
         })

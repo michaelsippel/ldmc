@@ -3,26 +3,22 @@
 mod morphism;
 mod parser;
 mod c_gen;
+mod c_gen_types;
 mod struct_layout;
 
 use {
     crate::{
-        morphism::LdmcMorphism,
+        morphism::LdmcPrimMorph,
         parser::morphism_base_parser,
-    }, ariadne::{Color, Label, Report, ReportKind, Source}, chumsky::prelude::*, laddertypes::{
-        parser::ParseLadderType, unparser::*, BimapTypeDict, MorphismType, TypeDict
+    }, ariadne::{Color, Label, Report, ReportKind, Source}, c_gen::LdmcCTargetMorph, chumsky::prelude::*, laddertypes::{
+        morphism_path_sugared::SugaredShortestPathProblem, morphism_sugared::{MorphismInstance2, SugaredMorphism, SugaredMorphismType}, parser::ParseLadderType, unparser::*, BimapTypeDict, MorphismType, SugaredTypeTerm, TypeDict
     }, std::{collections::HashMap, sync::{Arc, RwLock}}, tiny_ansi::TinyAnsi
 };
 
 fn main() {
     let mut type_dict = Arc::new(RwLock::new(BimapTypeDict::new()));
 
-    let mut morphism_base = laddertypes::morphism_base::MorphismBase::<LdmcMorphism>::new(vec![
-        //type_dict.parse("Seq~MsbCont").expect(""),
-        //type_dict.parse("Seq~<ValueTerminated '\\0'>").expect(""),
-        type_dict.parse("Seq~<LengthPrefix native.UInt64>").expect(""),
-        type_dict.parse("Struct").expect("")
-    ]);
+    let mut morphism_base = laddertypes::morphism_base_sugared::SugaredMorphismBase::<LdmcPrimMorph>::new();
 
     let mut args = std::env::args().skip(1);
     let src_type_arg = args.next().expect("src type expected");
@@ -36,7 +32,7 @@ fn main() {
                 eprintln!("[{}] parse ok.", mb_path.bright_yellow());
                 println!("{}", includes);
                 for m in morphisms {
-                    morphism_base.add_morphism(LdmcMorphism::Primitive(m));
+                    morphism_base.add_morphism(m);
                 }
             }
             Err(errs) => {
@@ -58,86 +54,103 @@ fn main() {
 
     let mut γ = HashMap::new();
     γ.insert(
-        type_dict.get_typeid_creat(&"Byte".into()),
+        type_dict.get_typeid_creat(&"Byte"),
         type_dict.parse("<Seq~<StaticLength 8> Bit>").expect("parse")
-            .apply_substitution(&|k| γ.get(k).cloned())
+            .apply_subst(&γ)
             .clone()
     );
     γ.insert(
-        type_dict.get_typeid_creat(&"x86.UInt8".into()),
+        type_dict.get_typeid_creat(&"x86.UInt8"),
         type_dict.parse("ℤ_2^8 ~ <PosInt 2 BigEndian> ~ <Seq~<StaticLength 8> <Digit 2> ~ Bit>").expect("parse")
-            .apply_substitution(&|k| γ.get(k).cloned())
+            .apply_subst(&γ)
             .clone()
     );
     γ.insert(
-        type_dict.get_typeid_creat(&"x86.UInt16".into()),
+        type_dict.get_typeid_creat(&"x86.UInt16"),
         type_dict.parse("ℤ_2^16 ~ <PosInt 256 LittleEndian> ~ <Seq~<StaticLength 2> <Digit 256> ~ x86.UInt8 >").expect("parse")
-            .apply_substitution(&|k| γ.get(k).cloned())
+            .apply_subst(&γ)
             .clone()
     );
     γ.insert(
-        type_dict.get_typeid_creat(&"x86.UInt32".into()),
+        type_dict.get_typeid_creat(&"x86.UInt32"),
         type_dict.parse("ℤ_2^32 ~ <PosInt 256 LittleEndian> ~ <Seq~<StaticLength 4> <Digit 256> ~ x86.UInt8 >").expect("parse")
-            .apply_substitution(&|k| γ.get(k).cloned())
-            .clone()
+            .apply_subst(&γ).clone()
     );
     γ.insert(
-        type_dict.get_typeid_creat(&"x86.UInt64".into()),
+        type_dict.get_typeid_creat(&"x86.UInt64"),
         type_dict.parse("ℤ_2^64 ~ <PosInt 256 LittleEndian> ~ <Seq~<StaticLength 8> <Digit 256> ~ x86.UInt8 >").expect("parse")
-            .apply_substitution(&|k| γ.get(k).cloned())
-            .clone()
+            .apply_subst(&γ).clone()
     );
     γ.insert(
-        type_dict.get_typeid_creat(&"x86.Float".into()),
+        type_dict.get_typeid_creat(&"x86.Float32"),
         type_dict.parse("ℝ ~ IEEE-754.Float32 ~ <Seq~<StaticLength 4> Byte>").expect("parse")
-            .apply_substitution(&|k| γ.get(k).cloned())
-            .clone()
+            .apply_subst(&γ).clone()
+    );
+    γ.insert(
+        type_dict.get_typeid_creat(&"x86.Float64"),
+        type_dict.parse("ℝ ~ IEEE-754.Float64 ~ <Seq~<StaticLength 4> Byte>").expect("parse")
+            .apply_subst(&γ).clone()
     );
 
+    let src_type = type_dict.parse( src_type_arg.as_str() ).expect("");
+    let dst_type = type_dict.parse( dst_type_arg.as_str() ).expect("");
+
+/*
     let struct_type1 = type_dict.parse("
-        <Struct
-            <Struct.Field  online-since          TimePoint ~ <TimeSince UnixEpoch> ~ Duration ~ Seconds ~ ℝ ~ <QuantizedLinear 0 1 1000> ~ ℕ ~ native.UInt64 >
-            <Struct.Field  battery-capacity      Energy ~ Wh ~ ℝ ~ <QuantizedLinear 0 1 1000> ~ ℕ ~ native.UInt64 >
-            <Struct.Field  battery-charge        Energy ~ Wh ~ ℝ ~ <QuantizedLinear 0 1 1000> ~ ℕ ~ native.UInt64 >
-            <Struct.Field  min-sampling-period   Duration ~ Seconds ~ ℝ ~ <QuantizedLinear 0 1 1000> ~ ℕ ~ native.UInt32 >
-            <Struct.Field  cur-sampling-period   Duration ~ Seconds ~ ℝ ~ <QuantizedLinear 0 1 1000> ~ ℕ ~ native.UInt32 >
-            <Struct.Field  max-chunk-size        ℕ ~ native.UInt32 >
-            <Struct.Field  cur-chunk-size        ℕ ~ native.UInt32 >
-            <Struct.Field  n-chunks-capacity     ℕ ~ native.UInt32 >
-            <Struct.Field  n-full-data-chunks    ℕ ~ native.UInt32 >
-            <Struct.Field  n-empty-data-chunks   ℕ ~ native.UInt32 >
+        <Struct ~ Aligned
+            <online-since          TimePoint ~ <TimeSince UnixEpoch> ~ Duration ~ Seconds ~ ℝ ~ <QuantizedLinear 0 1 1000> ~ ℕ ~ native.UInt64 >
+            <capacity              Energy ~ Wh ~ ℝ ~ <QuantizedLinear 0 1 1000> ~ ℕ ~ native.UInt64 >
+            <battery-charge        Energy ~ Wh ~ ℝ ~ <QuantizedLinear 0 1 1000> ~ ℕ ~ native.UInt64 >
+            <min-sampling-period   Duration ~ Seconds ~ ℝ ~ <QuantizedLinear 0 1 1000> ~ ℕ ~ native.UInt32 >
+            <cur-sampling-period   Duration ~ Seconds ~ ℝ ~ <QuantizedLinear 0 1 1000> ~ ℕ ~ native.UInt32 >
+            <max-chunk-size        ℕ ~ native.UInt32 >
+            <cur-chunk-size        ℕ ~ native.UInt32 >
+            <n-chunks-capacity     ℕ ~ native.UInt32 >
+            <n-full-data-chunks    ℕ ~ native.UInt32 >
+            <n-empty-data-chunks   ℕ ~ native.UInt32 >
         >
     ").expect("parse struct type");
-
-    eprintln!("{}
-    ",
-    struct_type1.clone().sugar(&mut type_dict).pretty(&type_dict, 0)
-    );
-
-    for m in morphism_base.enum_morphisms( &struct_type1 ) {
-        eprintln!("{:?} -> {:?}",
-            type_dict.read().unwrap().unparse(&m.get_type().src_type),
-            type_dict.read().unwrap().unparse(&m.get_type().dst_type)
-        );
-    }
-    return;
 
     let struct_type2 = type_dict.parse("
-        <Struct
-
-            <Struct.Field  battery-charge        Energy ~ Wh ~ ℝ ~ native.Double >
-            <Struct.Field  battery-capacity      Energy ~ Wh ~ ℝ ~ native.Double >
-            <Struct.Field  min-sampling-period   Duration ~ Seconds ~ ℝ ~ native.Double >
-            <Struct.Field  cur-sampling-period   Duration ~ Seconds ~ ℝ ~ native.Double >
-            <Struct.Field  max-chunk-size        ℕ ~ native.UInt32 >
-            <Struct.Field  cur-chunk-size        ℕ ~ native.UInt32 >
-            <Struct.Field  n-chunks-capacity     ℕ ~ native.UInt32 >
-            <Struct.Field  n-full-data-chunks    ℕ ~ native.UInt32 >
-            <Struct.Field  n-empty-data-chunks   ℕ ~ native.UInt32 >
-
-            <Struct.Field  online-since          TimePoint ~ <TimeSince UnixEpoch> ~ Duration ~ Seconds ~ ℝ ~ native.Double >
+        <Struct ~ Packed
+            <battery-charge        Energy ~ Wh ~ ℝ ~ native.Double >
+            <battery-capacity      Energy ~ Wh ~ ℝ ~ native.Double >
+            <min-sampling-period   Duration ~ Seconds ~ ℝ ~ native.Double >
+            <cur-sampling-period   Duration ~ Seconds ~ ℝ ~ native.Double >
+            <max-chunk-size        ℕ ~ native.UInt32 >
+            <cur-chunk-size        ℕ ~ native.UInt32 >
+            <n-chunks-capacity     ℕ ~ native.UInt32 >
+            <n-full-data-chunks    ℕ ~ native.UInt32 >
+            <n-empty-data-chunks   ℕ ~ native.UInt32 >
+            <online-since          TimePoint ~ <TimeSince UnixEpoch> ~ Duration ~ Seconds ~ ℝ ~ native.Double >
         >
     ").expect("parse struct type");
+*/
+
+/*
+    let struct_type1 = type_dict.parse("
+        RGB~<Struct
+            <red ℝ ~ <QuantizedLinear 0 1 255> ~ ℕ ~ native.UInt8>
+            <green ℝ ~ <QuantizedLinear 0 1 255> ~ ℕ ~ native.UInt8>
+            <blue ℝ ~ <QuantizedLinear 0 1 255> ~ ℕ ~ native.UInt8>
+        >
+        ").expect("parse");
+
+    let struct_type2 = type_dict.parse("
+        RGB~<Struct
+            <red ℝ ~ native.Float64>
+            <green ℝ ~ native.Float64>
+            <blue ℝ ~ native.Float64>
+        >
+    ").expect("parse");
+*/
+
+    let ty = SugaredMorphismType{ src_type: src_type.sugar(&mut type_dict), dst_type: dst_type.sugar(&mut type_dict) };
+    let mut target = LdmcCTargetMorph::new();
+    target.add_instantiation(&mut type_dict, morphism_base.get_morphism_instance( &ty ).expect("cant get instance"));
+    println!("{}", target.into_c_source(&mut type_dict));
+/*
+    return;
 
     let m = LdmcMorphism::new_struct_map(&mut type_dict, &morphism_base, struct_type1, struct_type2);
 
@@ -145,10 +158,9 @@ fn main() {
         m.into_prim_c_morphism(&mut type_dict, "morph_my_struct".into(), &HashMap::new())
             .c_source
     );
-return;
-    let src_type = type_dict.parse( src_type_arg.as_str() ).expect("");
-    let dst_type = type_dict.parse( dst_type_arg.as_str() ).expect("");
 
+
+return;
     let path = laddertypes::morphism_path::ShortestPathProblem::new(
         &morphism_base,
         MorphismType {
@@ -165,4 +177,5 @@ return;
             std::process::exit(-1);
         }
     }
+    */
 }

@@ -1,4 +1,6 @@
 
+use std::ops::Deref;
+
 use laddertypes::{parser::*, unparser::*, SugaredStructMember, SugaredTypeTerm, TypeDict, TypeTerm};
 
 #[derive(Clone, Copy, Debug)]
@@ -8,43 +10,137 @@ pub enum ObjectSize {
     Unknown
 }
 
+impl std::ops::Add for ObjectSize {
+    type Output = Self;
 
-pub fn get_type_size( dict: &mut impl TypeDict, ty: TypeTerm ) -> ObjectSize {
-    let ty = ty.clone().get_lnf_vec().last().unwrap().clone();
+    fn add(self, rhs: Self) -> Self {
+        match (self, rhs) {
+            (ObjectSize::Unknown, _) |
+            (_, ObjectSize::Unknown)
+                => ObjectSize::Unknown,
 
-    if ty == dict.parse("native.UInt8").expect("") {
-        return ObjectSize::Static(1);
+            (ObjectSize::Dynamic(), _) |
+            (_, ObjectSize::Dynamic())
+                => ObjectSize::Dynamic(),
+
+            (ObjectSize::Static(s1), ObjectSize::Static(s2)) => ObjectSize::Static(s1 + s2),
+        }
     }
-    if ty == dict.parse("native.UInt16").expect("") {
-        return ObjectSize::Static(2);
+}
+
+impl std::ops::Mul for ObjectSize {
+    type Output = Self;
+
+    fn mul(self, rhs: Self) -> Self {
+        match (self, rhs) {
+            (ObjectSize::Unknown, _) |
+            (_, ObjectSize::Unknown)
+                => ObjectSize::Unknown,
+
+            (ObjectSize::Dynamic(), _) |
+            (_, ObjectSize::Dynamic())
+                => ObjectSize::Dynamic(),
+
+            (ObjectSize::Static(s1), ObjectSize::Static(s2)) => ObjectSize::Static(s1 * s2),
+        }
     }
-    if ty == dict.parse("native.UInt32").expect("") ||
-        ty == dict.parse("native.Float").expect("") {
-        return ObjectSize::Static(4);
-    }
-    if ty == dict.parse("native.UInt64").expect("") ||
-       ty == dict.parse("native.Double").expect("") {
-        return ObjectSize::Static(8);
+}
+
+pub fn get_type_size( dict: &mut impl TypeDict, ty: SugaredTypeTerm ) -> ObjectSize {
+    match &ty {
+        SugaredTypeTerm::TypeID(tyid) => {
+                 if tyid == &dict.get_typeid_creat("native.UInt8") { ObjectSize::Static(1) }
+            else if tyid == &dict.get_typeid_creat("native.UInt16") { ObjectSize::Static(2) }
+            else if tyid == &dict.get_typeid_creat("native.UInt32") { ObjectSize::Static(4) }
+            else if tyid == &dict.get_typeid_creat("native.UInt64") { ObjectSize::Static(8) }
+            else if tyid == &dict.get_typeid_creat("native.Address") { ObjectSize::Static(8) }
+            else if tyid == &dict.get_typeid_creat("native.Float32") { ObjectSize::Static(4) }
+            else if tyid == &dict.get_typeid_creat("native.Float64") { ObjectSize::Static(8) }
+            else {
+                ObjectSize::Unknown
+            }
+        },
+
+        SugaredTypeTerm::Ladder(rungs) => {
+            get_type_size(dict, rungs.last().unwrap().clone() )
+        }
+
+        SugaredTypeTerm::Struct { struct_repr, members } => {
+            let layout = StructLayout::parse_sugared(dict, ty).expect("invalid struct");
+            layout.get_size()
+        }
+
+        SugaredTypeTerm::Seq { seq_repr, items } => {
+            if let Some(seq_repr) = seq_repr {
+                dict.add_typename("Length".into());
+                dict.add_typename("LengthType".into());
+                dict.add_typename("TerminatorValue".into());
+
+                if let Ok(σ) = laddertypes::unify(
+                    &seq_repr.clone().desugar(dict),
+                    &dict.parse("<StaticLength Length>").expect("")
+                ) {
+                    if let Some(TypeTerm::Num(len)) = σ.get(&dict.get_typeid(&"Length".into()).expect("")) {
+                        ObjectSize::Static(*len as u64) * get_type_size(dict, items.first().unwrap().clone())
+                    } else {
+                        ObjectSize::Unknown
+                    }
+                }
+                else if let Ok(σ) = laddertypes::unify(
+                    &seq_repr.clone().desugar(dict),
+                    &dict.parse("<LengthPrefix LengthType>").expect("")
+                ) {
+                    ObjectSize::Dynamic()
+                }
+                else if let Ok(σ) = laddertypes::unify(
+                    &seq_repr.clone().desugar(dict),
+                    &dict.parse("<ValueTerminated TerminatorValue>").expect("")
+                ) {
+                    ObjectSize::Dynamic()
+                }
+                else {
+                    ObjectSize::Unknown
+                }
+            } else {
+                ObjectSize::Unknown
+            }
+        }
+
+        _ => ObjectSize::Unknown
     }
 
-    if let Some(layout) = StructLayout::parse( dict, ty ) {
-        return layout.get_size();
-    }
-
-    ObjectSize::Unknown
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum LayoutType {
-    Natural,
+pub enum LayoutType {
+    Aligned,
     Packed
 }
 
-#[derive(Clone, Debug)]
+impl LayoutType {
+    pub fn parse( dict: &mut impl TypeDict, ty: &TypeTerm ) -> Option< LayoutType > {
+        if ty == &dict.parse("Aligned").expect("parse") {
+            Some(LayoutType::Aligned)
+        } else if ty == &dict.parse("Packed").expect("parse") {
+            Some(LayoutType::Packed)
+        } else {
+            None
+        }
+    }
+
+    pub fn unparse(&self, dict: &mut impl TypeDict) -> TypeTerm {
+        match self {
+            LayoutType::Aligned => dict.parse("Aligned").unwrap(),
+            LayoutType::Packed => dict.parse("Packed").unwrap()
+        }
+    }
+}
+
+#[derive(Clone)]
 pub struct StructLayout {
-    ty: laddertypes::TypeTerm,
-    item_type: laddertypes::TypeTerm,
-    pub members: Vec< (String, laddertypes::TypeTerm) >,
+    pub ty: laddertypes::TypeTerm,
+    pub layout: LayoutType,
+    pub members: Vec< SugaredStructMember >,
     offsets: std::collections::HashMap< String, u64 >,
     size: ObjectSize
 }
@@ -62,18 +158,22 @@ impl StructLayout {
         *self.offsets.get(name).expect("")
     }
 
-    pub fn calculate_offsets(&mut self, dict: &mut impl TypeDict) {
-        let layout_type = LayoutType::Natural;
+    pub fn init_offsets(&mut self, dict: &mut impl TypeDict) {
         let mut offset = 0;
 
-        for (field_name, field_type) in self.members.iter() {
+        for SugaredStructMember{symbol: field_name, ty: field_type} in self.members.iter() {
             //let field_c_type = crate::c_gen::get_c_repr_type(dict, field_type.clone(), true).expect("cant get c-repr for struct field");
             match get_type_size( dict, field_type.clone() ) {
                 ObjectSize::Static(field_size) => {
-                    if layout_type == LayoutType::Natural {
-                        // add padding to natural alignment
-                        if offset % field_size > 0 {
-                            offset = field_size * ((offset / field_size)+1);
+                    match self.layout {
+                        LayoutType::Aligned => {
+                            // add padding to get natural alignment of current member
+                            if offset % field_size > 0 {
+                                offset = field_size * ((offset / field_size)+1);
+                            }
+                        }
+                        LayoutType::Packed => {
+                            // no padding
                         }
                     }
 
@@ -90,7 +190,7 @@ impl StructLayout {
                     return;
                 }
                 ObjectSize::Unknown => {
-                    eprintln!("unknown field size!");
+                    eprintln!("Struct member `{}` has unknown size!", field_name);
                     self.offsets.insert(field_name.clone(), offset);
                     self.size = ObjectSize::Unknown;
                     return;
@@ -108,38 +208,30 @@ impl StructLayout {
         }
     }
 
-    pub fn generate_members(&self, dict: &mut impl TypeDict, prefix: &str, base_ptr: &str) {
-        let mut offset = 0;
-
-        for (field_name, field_type) in self.members.iter() {
-            let field_c_type = crate::c_gen::get_c_repr_type(dict, field_type.clone(), true).expect("cant get c-repr for struct field");
-            let offset = self.get_offset(field_name);
-            println!(" {} * restrict {}_{} = {} + {};",
-                field_c_type, prefix, field_name, base_ptr, offset
-            );
-        }
+    pub fn parse(dict: &mut impl TypeDict, struct_type: &TypeTerm) -> Option <Self> {
+        let st = struct_type.clone().strip().param_normalize().sugar(dict);
+        Self::parse_sugared(dict, st)
     }
 
-    pub fn parse(dict: &mut impl TypeDict, struct_type: TypeTerm) -> Option <Self> {
-        match struct_type.sugar(dict) {
-            SugaredTypeTerm::Struct(sugared_members) => {
-                let mut members = Vec::new();
-                let mut item_type = dict.parse("Byte").expect("");
-
-                for SugaredStructMember{ symbol, ty } in sugared_members {
-                    members.push((symbol, ty.desugar(dict)));
-                }
-
+    pub fn parse_sugared(dict: &mut impl TypeDict, st: SugaredTypeTerm) -> Option <Self> {
+        eprintln!("{}", st.pretty(dict, 0));
+        match st.clone() {
+            SugaredTypeTerm::Struct{ struct_repr, members } => {
                 let mut sl = StructLayout {
-                    ty: TypeTerm::unit(),
-                    item_type,
+                    ty: st.desugar(dict),
+                    layout: if let Some(sr) = struct_repr {
+                        let sr = sr.desugar(dict);
+                        LayoutType::parse( dict, &sr ).expect("invalid struct layout type")
+                    } else {
+                        eprintln!("choose default struct repr");
+                        LayoutType::Aligned
+                    },
+
                     members,
                     offsets: std::collections::HashMap::new(),
                     size: ObjectSize::Unknown
                 };
-
-                sl.calculate_offsets(dict);
-                sl.calculate_type(dict);
+                sl.init_offsets(dict);
 
                 Some(sl)
             }
@@ -149,19 +241,5 @@ impl StructLayout {
                 None
             }
         }
-    }
-
-    fn calculate_type(&mut self, dict: &mut impl TypeDict) {
-        self.ty =
-            SugaredTypeTerm::Struct(
-                self.members
-                    .iter()
-                    .cloned()
-                    .map(|(symbol,ty)|
-                        SugaredStructMember{ symbol, ty:ty.sugar(dict) })
-                    .collect()
-            )
-                .desugar(dict);
-
     }
 }
