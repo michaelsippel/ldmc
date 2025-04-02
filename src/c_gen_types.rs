@@ -14,8 +14,6 @@ pub fn get_c_repr_kind(kind: String) -> Option<String> {
 /* for a given ladder type `t`, get the corresponding C type
  */
 pub fn get_c_repr_type(dict: &mut impl TypeDict, t: SugaredTypeTerm, skip_pointer: bool) -> Option<String> {
-    eprintln!("get c repr of {}", t.pretty(dict,0));
-
     match t.get_floor_type().1.strip() {
         SugaredTypeTerm::TypeID(tyid) => {
             if tyid == dict.get_typeid_creat("native.UInt8") {
@@ -136,7 +134,7 @@ pub fn get_c_repr_type(dict: &mut impl TypeDict, t: SugaredTypeTerm, skip_pointe
                 let field_c_type = get_c_repr_type(dict, ty, false).expect("");
                 c_type.push_str(&format!("    {} {};\n",
                     field_c_type,
-                    symbol
+                    symbol.replace("-", "_").replace(".","_dot_")
                 ));
             }
 
@@ -152,7 +150,7 @@ struct {{
 
             for (i, SugaredEnumVariant{ symbol, ty }) in variants.iter().enumerate() {
                 c_type.push_str(&format!(
-                    "       {} = {}", symbol.to_uppercase(), i
+                    "       {} = {}", symbol.replace("-", "_").replace(".","_dot_").to_uppercase(), i
                 ));
 
                 if i+1 < variants.len() {
@@ -169,7 +167,7 @@ struct {{
             for SugaredEnumVariant{ symbol, ty } in variants {
                 let variant_c_type = get_c_repr_type(dict, ty, false).expect("cant get C-Repr type for variant");
                 c_type.push_str(&format!(
-                    "       {} {};\n", variant_c_type, symbol
+                    "       {} {};\n", variant_c_type, symbol.replace("-", "_").replace(".","_dot_")
                 ));
             }
 
@@ -198,6 +196,7 @@ pub fn encode_type_to_symbol(dict: &mut impl TypeDict, t: &laddertypes::SugaredT
         laddertypes::TypeTerm::Char(c) => {
             match c {
                 '.' => format!("_dot_"),
+                '-' => format!("_minus_"),
                 _ =>
                 format!("{}", (c as u64))
             }
@@ -207,7 +206,9 @@ pub fn encode_type_to_symbol(dict: &mut impl TypeDict, t: &laddertypes::SugaredT
         }
         laddertypes::TypeTerm::TypeID(ty_id) => {
             if let Some(name) = dict.get_typename(&ty_id) {
-                format!("{}", name.replace(".", "_dot_"))
+                name
+                    .replace("-", "_")
+                    .replace(".", "_dot_")
             } else {
                 format!("")
             }
