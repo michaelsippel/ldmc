@@ -227,6 +227,22 @@ pub fn encode_type_to_symbol(dict: &mut impl TypeDict, t: &laddertypes::SugaredT
     }
 }
 
+pub fn encode_type_to_arg_ty(dict: &mut impl TypeDict, t: &laddertypes::SugaredTypeTerm) -> String {
+    match t.get_floor_type().1 {
+        SugaredTypeTerm::Seq { seq_repr, items } => {
+
+            if let Some(seq_repr) = seq_repr {
+                if seq_repr.as_ref() == &dict.parse("<ValueTerminated 0>").expect("").sugar(dict) {
+                    return encode_type_to_symbol(dict, items.first().unwrap());
+                }
+            }
+        }
+        _=>{}
+    }
+
+    encode_type_to_symbol(dict, t)
+}
+
 pub fn encode_morph_type_to_symbol(dict: &mut impl TypeDict, t: &SugaredMorphismType) -> String {
     format!(
         "morph_{}__to_{}",
