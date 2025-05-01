@@ -1,7 +1,7 @@
 
 use std::ops::Deref;
 
-use laddertypes::{parser::*, unparser::*, SugaredStructMember, SugaredTypeTerm, TypeDict, TypeTerm};
+use laddertypes::{parser::*, unparser::*, StructMember, TypeTerm, TypeDict, DesugaredTypeTerm};
 
 #[derive(Clone, Copy, Debug)]
 pub enum ObjectSize {
@@ -46,9 +46,9 @@ impl std::ops::Mul for ObjectSize {
     }
 }
 
-pub fn get_type_size( dict: &mut impl TypeDict, ty: SugaredTypeTerm ) -> ObjectSize {
+pub fn get_type_size( dict: &mut impl TypeDict, ty: TypeTerm ) -> ObjectSize {
     match &ty {
-        SugaredTypeTerm::TypeID(tyid) => {
+        TypeTerm::TypeID(tyid) => {
                  if tyid == &dict.get_typeid_creat("native.UInt8") { ObjectSize::Static(1) }
             else if tyid == &dict.get_typeid_creat("native.UInt16") { ObjectSize::Static(2) }
             else if tyid == &dict.get_typeid_creat("native.UInt32") { ObjectSize::Static(4) }
@@ -61,23 +61,23 @@ pub fn get_type_size( dict: &mut impl TypeDict, ty: SugaredTypeTerm ) -> ObjectS
             }
         },
 
-        SugaredTypeTerm::Ladder(rungs) => {
+        TypeTerm::Ladder(rungs) => {
             get_type_size(dict, rungs.last().unwrap().clone() )
         }
 
-        SugaredTypeTerm::Struct { struct_repr, members } => {
+        TypeTerm::Struct { struct_repr, members } => {
             let layout = StructLayout::parse_sugared(dict, ty).expect("invalid struct");
             layout.get_size()
         }
 
-        SugaredTypeTerm::Seq { seq_repr, items } => {
+        TypeTerm::Seq { seq_repr, items } => {
             if let Some(seq_repr) = seq_repr {
                 dict.add_typename("Length".into());
                 dict.add_typename("LengthType".into());
                 dict.add_typename("TerminatorValue".into());
 
                 if let Ok(σ) = laddertypes::unify(
-                    &seq_repr.clone().desugar(dict),
+                    &seq_repr.clone(),
                     &dict.parse("<StaticLength Length>").expect("")
                 ) {
                     if let Some(TypeTerm::Num(len)) = σ.get(&dict.get_typeid(&"Length".into()).expect("")) {
@@ -87,13 +87,13 @@ pub fn get_type_size( dict: &mut impl TypeDict, ty: SugaredTypeTerm ) -> ObjectS
                     }
                 }
                 else if let Ok(σ) = laddertypes::unify(
-                    &seq_repr.clone().desugar(dict),
+                    &seq_repr.clone(),
                     &dict.parse("<LengthPrefix LengthType>").expect("")
                 ) {
                     ObjectSize::Dynamic()
                 }
                 else if let Ok(σ) = laddertypes::unify(
-                    &seq_repr.clone().desugar(dict),
+                    &seq_repr.clone(),
                     &dict.parse("<ValueTerminated TerminatorValue>").expect("")
                 ) {
                     ObjectSize::Dynamic()
@@ -118,35 +118,35 @@ pub enum LayoutType {
 }
 
 impl LayoutType {
-    pub fn parse( dict: &mut impl TypeDict, ty: &TypeTerm ) -> Option< LayoutType > {
-        if ty == &dict.parse("Aligned").expect("parse") {
+    pub fn parse( dict: &mut impl TypeDict, ty: &DesugaredTypeTerm ) -> Option< LayoutType > {
+        if ty == &dict.parse_desugared("Aligned").expect("parse") {
             Some(LayoutType::Aligned)
-        } else if ty == &dict.parse("Packed").expect("parse") {
+        } else if ty == &dict.parse_desugared("Packed").expect("parse") {
             Some(LayoutType::Packed)
         } else {
             None
         }
     }
 
-    pub fn unparse(&self, dict: &mut impl TypeDict) -> TypeTerm {
+    pub fn unparse(&self, dict: &mut impl TypeDict) -> DesugaredTypeTerm {
         match self {
-            LayoutType::Aligned => dict.parse("Aligned").unwrap(),
-            LayoutType::Packed => dict.parse("Packed").unwrap()
+            LayoutType::Aligned => dict.parse_desugared("Aligned").unwrap(),
+            LayoutType::Packed => dict.parse_desugared("Packed").unwrap()
         }
     }
 }
 
 #[derive(Clone)]
 pub struct StructLayout {
-    pub ty: laddertypes::TypeTerm,
+    pub ty: laddertypes::DesugaredTypeTerm,
     pub layout: LayoutType,
-    pub members: Vec< SugaredStructMember >,
+    pub members: Vec< StructMember >,
     offsets: std::collections::HashMap< String, u64 >,
     size: ObjectSize
 }
 
 impl StructLayout {
-    pub fn get_type(&self) -> TypeTerm {
+    pub fn get_type(&self) -> DesugaredTypeTerm {
         self.ty.clone()
     }
 
@@ -161,7 +161,7 @@ impl StructLayout {
     pub fn init_offsets(&mut self, dict: &mut impl TypeDict) {
         let mut offset = 0;
 
-        for SugaredStructMember{symbol: field_name, ty: field_type} in self.members.iter() {
+        for StructMember{symbol: field_name, ty: field_type} in self.members.iter() {
             //let field_c_type = crate::c_gen::get_c_repr_type(dict, field_type.clone(), true).expect("cant get c-repr for struct field");
             match get_type_size( dict, field_type.clone() ) {
                 ObjectSize::Static(field_size) => {
@@ -208,15 +208,15 @@ impl StructLayout {
         }
     }
 
-    pub fn parse(dict: &mut impl TypeDict, struct_type: &TypeTerm) -> Option <Self> {
+    pub fn parse(dict: &mut impl TypeDict, struct_type: &DesugaredTypeTerm) -> Option <Self> {
         let st = struct_type.clone().strip().param_normalize().sugar(dict);
         Self::parse_sugared(dict, st)
     }
 
-    pub fn parse_sugared(dict: &mut impl TypeDict, st: SugaredTypeTerm) -> Option <Self> {
+    pub fn parse_sugared(dict: &mut impl TypeDict, st: TypeTerm) -> Option <Self> {
         eprintln!("{}", st.pretty(dict, 0));
         match st.clone() {
-            SugaredTypeTerm::Struct{ struct_repr, members } => {
+            TypeTerm::Struct{ struct_repr, members } => {
                 let mut sl = StructLayout {
                     ty: st.desugar(dict),
                     layout: if let Some(sr) = struct_repr {

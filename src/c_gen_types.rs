@@ -1,5 +1,9 @@
 use {
-    crate::{morphism::LdmcPrimMorph, struct_layout::{get_type_size, LayoutType, ObjectSize, StructLayout}}, chumsky::chain::Chain, laddertypes::{morphism::{Morphism, MorphismInstance}, morphism_sugared::{MorphismInstance2, SugaredMorphismType}, parser::*, substitution_sugared::SugaredSubstitution, unparser::*, Substitution, SugaredEnumVariant, SugaredStructMember, SugaredTypeTerm, TypeDict, TypeTerm}
+    crate::{morphism::LdmcPrimMorph, struct_layout::{get_type_size, LayoutType, ObjectSize, StructLayout}},
+    chumsky::chain::Chain, laddertypes::{morphism::{MorphismInstance, MorphismType},
+        parser::*,
+        substitution::Substitution,
+        unparser::*, EnumVariant, StructMember, TypeTerm, TypeDict, DesugaredTypeTerm}, std::thread::yield_now
 };
 
 /*
@@ -13,9 +17,9 @@ pub fn get_c_repr_kind(kind: String) -> Option<String> {
 
 /* for a given ladder type `t`, get the corresponding C type
  */
-pub fn get_c_repr_type(dict: &mut impl TypeDict, t: SugaredTypeTerm, skip_pointer: bool) -> Option<String> {
-    match t.get_floor_type().1.strip() {
-        SugaredTypeTerm::TypeID(tyid) => {
+pub fn get_c_repr_definition(dict: &mut impl TypeDict, t: TypeTerm, skip_pointer: bool) -> Option<String> {
+    match t {
+        TypeTerm::TypeID(tyid) => {
             if tyid == dict.get_typeid_creat("native.UInt8") {
                 Some("uint8_t".into())
             } else if tyid == dict.get_typeid_creat("native.UInt16") {
@@ -35,20 +39,18 @@ pub fn get_c_repr_type(dict: &mut impl TypeDict, t: SugaredTypeTerm, skip_pointe
             }
         }
 
-        SugaredTypeTerm::Seq{ seq_repr, items } => {
-            if let Some(sr_sugar) = seq_repr {
-                let sr = sr_sugar.desugar(dict);
-
+        TypeTerm::Seq{ seq_repr, items } => {
+            if let Some(seq_repr) = seq_repr {
                 let item_type = items.first().expect("no item type specified!").clone();
-                let item_c_type : String = get_c_repr_type(dict, item_type, false).expect("cant get item type representation");
+                let item_c_type : String = get_c_repr_type(dict, &item_type);
 
                 dict.add_varname("Length".into()); // Kind: Num
                 dict.add_varname("LengthType".into()); // Kind: Type
                 dict.add_varname("TermValue".into()); // Kind: Value of Type ItemType
 
-                if let Ok(σ) = laddertypes::unify(
-                    &sr,
-                    &dict.parse("<StaticLength Length>").expect("parse")
+                if let Ok((ψ, σ)) = laddertypes::constraint_system::subtype_unify(
+                    seq_repr.as_ref(),
+                    &dict.parse_desugared("<StaticLength Length>").expect("parse template type").sugar(dict)
                 ) {
                     let length = match
                         σ.get(
@@ -61,46 +63,23 @@ pub fn get_c_repr_type(dict: &mut impl TypeDict, t: SugaredTypeTerm, skip_pointe
                             return None;
                         }
                     };
-                    Some(format!("{}[{}]", item_c_type, length))
+                    Some(format!("struct {{ {} items[{}]; }} ", item_c_type, length))
                 }
-                else if let Ok(σ) = laddertypes::unify(
-                    &sr,
-                    &dict.parse("<LengthPrefix LengthType>").expect("parse")
+                else if let Ok((ψ, σ)) = laddertypes::constraint_system::subtype_unify(
+                    seq_repr.as_ref(),
+                    &dict.parse_desugared("<LengthPrefix LengthType>").expect("parse template type").sugar(dict)
                 ) {
                     let length_type = σ.get(
                             &dict.get_typeid(&"LengthType".into()).expect("no LengthType ID")
-                        ).expect("no length type specified")
-                        .clone()
-                        .sugar(dict);
-                    let length_c_type : String = get_c_repr_type(dict, length_type, false).expect("cant get length type representation");
+                        ).expect("no length type specified");
 
-                    match length_c_type.as_str() {
-                        "uint8_t" |
-                        "uint16_t" |
-                        "uint32_t" |
-                        "uint64_t" => {}
-                        s => {
-                                eprintln!("invalid length type '{}' !", s);
-                                return None;
-                            }
-                        }
-                        match item_c_type.as_str() {
-                            "uint8_t" |
-                            "uint16_t" |
-                            "uint32_t" |
-                            "uint64_t" |
-                            "void*" => {}
-                            s => {
-                                eprintln!("invalid item type '{}'!", s);
-                                return None;
-                        }
-                    }
+                    let length_c_type = get_c_repr_type(dict, &length_type);
 
-                    Some(format!("LengthPrefix_{}_Array_{}", length_c_type, item_c_type))
+                    Some(format!("struct {{ {} len; {} items[]; }} ", length_c_type, item_c_type))
                 }
-                else if let Ok(σ) = laddertypes::unify(
-                    &sr,
-                    &dict.parse("<ValueTerminated TermValue>").expect("")
+                else if let Ok((ψ, σ)) = laddertypes::constraint_system::subtype_unify(
+                    seq_repr.as_ref(),
+                    &dict.parse_desugared("<ValueTerminated TermValue>").expect("parse template type").sugar(dict)
                 ) {
                     if skip_pointer {
                         Some(item_c_type)
@@ -109,7 +88,7 @@ pub fn get_c_repr_type(dict: &mut impl TypeDict, t: SugaredTypeTerm, skip_pointe
                     }
                 }
                 else {
-                    eprintln!("can't get C-repr for sequence type `{}`!", dict.unparse(&sr));
+                    eprintln!("can't get C-repr for sequence type `{}`!", seq_repr.pretty(dict, 0));
                     None
                 }
             } else {
@@ -118,7 +97,7 @@ pub fn get_c_repr_type(dict: &mut impl TypeDict, t: SugaredTypeTerm, skip_pointe
             }
         }
 
-        SugaredTypeTerm::Struct{ struct_repr, members } => {
+        TypeTerm::Struct{ struct_repr, members } => {
             let c_struct_attribute =
                 if let Some(sr) = struct_repr {
                     let sr = sr.desugar(dict);
@@ -130,8 +109,8 @@ pub fn get_c_repr_type(dict: &mut impl TypeDict, t: SugaredTypeTerm, skip_pointe
 
             let mut c_type = format!("struct {} {{\n", c_struct_attribute);
 
-            for SugaredStructMember{ symbol, ty } in members {
-                let field_c_type = get_c_repr_type(dict, ty, false).expect("");
+            for StructMember{ symbol, ty } in members {
+                let field_c_type = get_c_repr_definition(dict, ty, false).expect("");
                 c_type.push_str(&format!("    {} {};\n",
                     field_c_type,
                     symbol.replace("-", "_").replace(".","_dot_")
@@ -142,13 +121,13 @@ pub fn get_c_repr_type(dict: &mut impl TypeDict, t: SugaredTypeTerm, skip_pointe
             Some(c_type)
         }
 
-        SugaredTypeTerm::Enum { enum_repr, variants } => {
+        TypeTerm::Enum { enum_repr, variants } => {
             let mut c_type = format!("
 struct {{
     enum {{
 ");
 
-            for (i, SugaredEnumVariant{ symbol, ty }) in variants.iter().enumerate() {
+            for (i, EnumVariant{ symbol, ty }) in variants.iter().enumerate() {
                 c_type.push_str(&format!(
                     "       {} = {}", symbol.replace("-", "_").replace(".","_dot_").to_uppercase(), i
                 ));
@@ -164,8 +143,8 @@ struct {{
     union {
 ");
 
-            for SugaredEnumVariant{ symbol, ty } in variants {
-                let variant_c_type = get_c_repr_type(dict, ty, false).expect("cant get C-Repr type for variant");
+            for EnumVariant{ symbol, ty } in variants {
+                let variant_c_type = get_c_repr_definition(dict, ty, false).expect("cant get C-Repr type for variant");
                 c_type.push_str(&format!(
                     "       {} {};\n", variant_c_type, symbol.replace("-", "_").replace(".","_dot_")
                 ));
@@ -178,9 +157,9 @@ struct {{
             Some(c_type)
         }
 
-        SugaredTypeTerm::Ladder(rungs) => {
+        TypeTerm::Ladder(rungs) => {
             if let Some(t) = rungs.last() {
-                get_c_repr_type(dict, t.clone(), false)
+                get_c_repr_definition(dict, t.clone(), false)
             } else {
                 None
             }
@@ -190,10 +169,11 @@ struct {{
     }
 }
 
-pub fn encode_type_to_symbol(dict: &mut impl TypeDict, t: &laddertypes::SugaredTypeTerm)-> String {
-    let t = t.clone().desugar(dict);
-    match t {
-        laddertypes::TypeTerm::Char(c) => {
+pub fn get_c_repr_type(dict: &mut impl TypeDict, t: &laddertypes::TypeTerm)-> String {
+    let t = t.clone().strip();
+
+    match t.desugar(dict) {
+        laddertypes::DesugaredTypeTerm::Char(c) => {
             match c {
                 '.' => format!("_dot_"),
                 '-' => format!("_minus_"),
@@ -201,57 +181,61 @@ pub fn encode_type_to_symbol(dict: &mut impl TypeDict, t: &laddertypes::SugaredT
                 format!("{}", (c as u64))
             }
         },
-        laddertypes::TypeTerm::Num(n) => {
+        laddertypes::DesugaredTypeTerm::Num(n) => {
             format!("{}", n)
         }
-        laddertypes::TypeTerm::TypeID(ty_id) => {
+        laddertypes::DesugaredTypeTerm::TypeID(ty_id) => {
             if let Some(name) = dict.get_typename(&ty_id) {
                 name
                     .replace("-", "_")
-                    .replace(".", "_dot_")
+                    .replace(".", "")
             } else {
                 format!("")
             }
         }
-        laddertypes::TypeTerm::Ladder(rs) |
-        laddertypes::TypeTerm::App(rs) => {
+        laddertypes::DesugaredTypeTerm::Ladder(rs) |
+        laddertypes::DesugaredTypeTerm::App(rs) => {
             let mut s = String::new();
+            s.push('_');
             for r in rs {
-                s.push('_');
-
                 let r = r.sugar(dict);
-                s.push_str(&encode_type_to_symbol(dict, &r));
+                s.push_str(&get_c_repr_type(dict, &r));
+                s.push('_');
             }
             s
         }
     }
 }
 
-pub fn encode_type_to_arg_ty(dict: &mut impl TypeDict, t: &laddertypes::SugaredTypeTerm) -> String {
-    match t.get_floor_type().1 {
-        SugaredTypeTerm::Seq { seq_repr, items } => {
-
-            if let Some(seq_repr) = seq_repr {
-                if seq_repr.as_ref() == &dict.parse("<ValueTerminated 0>").expect("").sugar(dict) {
-                    return encode_type_to_symbol(dict, items.first().unwrap());
+pub fn get_c_repr_arg_type(dict: &mut impl TypeDict, t: &laddertypes::TypeTerm)-> String {
+    let t = t.clone().strip().get_floor_type().1;
+    dict.add_varname("TerminatorValue".into());
+    match &t {
+        TypeTerm::Seq { seq_repr, items } => {
+            if let Some(seq_repr) = seq_repr.as_ref() {
+                if let Ok(ψ) = laddertypes::constraint_system::subtype_unify(
+                    seq_repr,
+                    &dict.parse_desugared("<ValueTerminated TerminatorValue>").expect("").sugar(dict)
+                ) {
+                    return get_c_repr_type(dict, &items[0].clone().strip().get_floor_type().1);
                 }
             }
         }
-        _=>{}
-    }
 
-    encode_type_to_symbol(dict, t)
+        _ => {}
+    }
+    get_c_repr_type(dict, &t)
 }
 
-pub fn encode_morph_type_to_symbol(dict: &mut impl TypeDict, t: &SugaredMorphismType) -> String {
+pub fn encode_morph_type_to_symbol(dict: &mut impl TypeDict, t: &MorphismType) -> String {
     format!(
-        "morph_{}__to_{}",
-        encode_type_to_symbol(dict, &t.src_type),
-        encode_type_to_symbol(dict, &t.dst_type)
+        "morph__{}___TO__{}",
+        get_c_repr_type(dict, &t.strip_halo().src_type),
+        get_c_repr_type(dict, &t.strip_halo().dst_type)
     )
 }
 
-pub fn encode_type_to_value(dict: &mut impl TypeDict, t: &laddertypes::SugaredTypeTerm) -> String {
+pub fn encode_type_to_value(dict: &mut impl TypeDict, t: &laddertypes::TypeTerm) -> String {
     let t = t.clone().desugar(dict);
     dict.unparse(&t)
 }

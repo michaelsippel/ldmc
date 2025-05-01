@@ -11,14 +11,15 @@ use {
         morphism::LdmcPrimMorph,
         parser::morphism_base_parser,
     }, ariadne::{Color, Label, Report, ReportKind, Source}, c_gen::LdmcCTargetMorph, chumsky::prelude::*, laddertypes::{
-        morphism_path_sugared::SugaredShortestPathProblem, morphism_sugared::{MorphismInstance2, SugaredMorphism, SugaredMorphismType}, parser::ParseLadderType, unparser::*, BimapTypeDict, MorphismType, SugaredTypeTerm, TypeDict
+        morphism_path::ShortestPathProblem, morphism::{MorphismInstance, Morphism, MorphismType},
+        parser::ParseLadderType, unparser::*, BimapTypeDict, TypeTerm, TypeDict
     }, std::{collections::HashMap, sync::{Arc, RwLock}}, tiny_ansi::TinyAnsi
 };
 
 fn main() {
     let mut type_dict = Arc::new(RwLock::new(BimapTypeDict::new()));
 
-    let mut morphism_base = laddertypes::morphism_base_sugared::SugaredMorphismBase::<LdmcPrimMorph>::new();
+    let mut morphism_base = laddertypes::morphism_base::MorphismBase::<LdmcPrimMorph>::new();
 
     let mut args = std::env::args().skip(1);
     let src_type_arg = args.next().expect("src type expected");
@@ -95,7 +96,7 @@ fn main() {
     let src_type = type_dict.parse( src_type_arg.as_str() ).expect("");
     let dst_type = type_dict.parse( dst_type_arg.as_str() ).expect("");
 
-    let ty = SugaredMorphismType{ src_type: src_type.sugar(&mut type_dict), dst_type: dst_type.sugar(&mut type_dict) };
+    let ty = MorphismType{ src_type: src_type, dst_type };
     let m = morphism_base.get_morphism_instance( &ty ).expect("failed to find morphism");
     println!("{}", crate::c_gen::generate_main(&mut type_dict, m).expect("failed to generate main function"));
 }
