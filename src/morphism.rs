@@ -1,6 +1,5 @@
 
-use laddertypes::{morphism_path::ShortestPathProblem, morphism::{Morphism, MorphismType}, StructMember};
-use crate::{c_gen_types::get_c_repr_type, struct_layout::StructLayout};
+use laddertypes::morphism::{Morphism, MorphismType};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LdmcPrimMorph {

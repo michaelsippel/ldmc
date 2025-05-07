@@ -3,17 +3,21 @@
 mod morphism;
 mod parser;
 mod c_gen;
-mod c_gen_types;
 mod struct_layout;
 
 use {
     crate::{
         morphism::LdmcPrimMorph,
         parser::morphism_base_parser,
-    }, ariadne::{Color, Label, Report, ReportKind, Source}, c_gen::LdmcCTargetMorph, chumsky::prelude::*, laddertypes::{
-        morphism_path::ShortestPathProblem, morphism::{MorphismInstance, Morphism, MorphismType},
-        parser::ParseLadderType, unparser::*, BimapTypeDict, TypeTerm, TypeDict
-    }, std::{collections::HashMap, sync::{Arc, RwLock}}, tiny_ansi::TinyAnsi
+    },
+    ariadne::{Color, Label, Report, ReportKind, Source},
+    chumsky::prelude::*,
+    laddertypes::{
+        morphism::MorphismType,
+        parser::ParseLadderType, BimapTypeDict
+    },
+    std::{sync::{Arc, RwLock}},
+    tiny_ansi::TinyAnsi
 };
 
 fn main() {
@@ -26,7 +30,7 @@ fn main() {
     let dst_type_arg = args.next().expect("dst type expected");
 
     for mb_path in args {
-        let src = std::fs::read_to_string(mb_path.clone()).expect("read");
+        let src = std::fs::read_to_string(mb_path.clone()).expect("failed to read morphism base");
         let result = morphism_base_parser(type_dict.clone()).parse(src.clone());
         match result {
             Ok((includes, morphisms)) => {
@@ -53,50 +57,10 @@ fn main() {
         }
     }
 
-    let mut γ = HashMap::new();
-    γ.insert(
-        type_dict.get_typeid_creat(&"Byte"),
-        type_dict.parse("<Seq~<StaticLength 8> Bit>").expect("parse")
-            .apply_subst(&γ)
-            .clone()
-    );
-    γ.insert(
-        type_dict.get_typeid_creat(&"x86.UInt8"),
-        type_dict.parse("ℤ_2^8 ~ <PosInt 2 BigEndian> ~ <Seq~<StaticLength 8> <Digit 2> ~ Bit>").expect("parse")
-            .apply_subst(&γ)
-            .clone()
-    );
-    γ.insert(
-        type_dict.get_typeid_creat(&"x86.UInt16"),
-        type_dict.parse("ℤ_2^16 ~ <PosInt 256 LittleEndian> ~ <Seq~<StaticLength 2> <Digit 256> ~ x86.UInt8 >").expect("parse")
-            .apply_subst(&γ)
-            .clone()
-    );
-    γ.insert(
-        type_dict.get_typeid_creat(&"x86.UInt32"),
-        type_dict.parse("ℤ_2^32 ~ <PosInt 256 LittleEndian> ~ <Seq~<StaticLength 4> <Digit 256> ~ x86.UInt8 >").expect("parse")
-            .apply_subst(&γ).clone()
-    );
-    γ.insert(
-        type_dict.get_typeid_creat(&"x86.UInt64"),
-        type_dict.parse("ℤ_2^64 ~ <PosInt 256 LittleEndian> ~ <Seq~<StaticLength 8> <Digit 256> ~ x86.UInt8 >").expect("parse")
-            .apply_subst(&γ).clone()
-    );
-    γ.insert(
-        type_dict.get_typeid_creat(&"x86.Float32"),
-        type_dict.parse("ℝ ~ IEEE-754.Float32 ~ <Seq~<StaticLength 4> Byte>").expect("parse")
-            .apply_subst(&γ).clone()
-    );
-    γ.insert(
-        type_dict.get_typeid_creat(&"x86.Float64"),
-        type_dict.parse("ℝ ~ IEEE-754.Float64 ~ <Seq~<StaticLength 4> Byte>").expect("parse")
-            .apply_subst(&γ).clone()
-    );
-
     let src_type = type_dict.parse( src_type_arg.as_str() ).expect("");
     let dst_type = type_dict.parse( dst_type_arg.as_str() ).expect("");
 
-    let ty = MorphismType{ src_type: src_type, dst_type };
+    let ty = MorphismType{ src_type, dst_type };
     let m = morphism_base.get_morphism_instance( &ty ).expect("failed to find morphism");
-    println!("{}", crate::c_gen::generate_main(&mut type_dict, m).expect("failed to generate main function"));
+    println!("{}", crate::c_gen::gen_main::generate_main(&mut type_dict, m).expect("failed to generate main function"));
 }

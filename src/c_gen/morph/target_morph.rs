@@ -1,86 +1,22 @@
 use {
-    crate::{c_gen_types::{encode_morph_type_to_symbol, encode_type_to_value, get_c_repr_arg_type,
-        get_c_repr_definition, get_c_repr_type}, morphism::LdmcPrimMorph,
-    struct_layout::{get_type_size, LayoutType, ObjectSize, StructLayout}},
-    chumsky::{chain::Chain, primitive::Container},
-    laddertypes::{morphism::{MorphismInstance, Morphism, MorphismType},
-        parser::*, substitution::Substitution, unparser::*,
-        EnumVariant, StructMember, TypeTerm, TypeDict, DesugaredTypeTerm},
+    crate::{
+        c_gen::types::{
+            encode_morph_type_to_symbol, get_c_repr_definition, get_c_repr_type, encode_type_to_value
+        },
+        morphism::LdmcPrimMorph
+    },
+    laddertypes::{
+        parser::*, MorphismInstance, TypeDict, TypeTerm, Morphism
+    },
     std::collections::HashMap
 };
-
-impl LdmcPrimMorph {
-    pub fn instantiated_symbol_name(&self, dict: &mut impl TypeDict, σ: &impl Substitution) -> String {
-        let mut s = self.symbol.clone();
-        for (k_id,v) in self.type_args.iter() {
-
-                if let Some(val_trm) = σ.get(k_id) {
-                    if let laddertypes::TypeID::Var(var_id) = k_id {
-
-                        //if self.get_type().strip_halo().src_type.contains_var(*var_id) ||
-                        //self.get_type().strip_halo().dst_type.contains_var(*var_id) {
-
-                            let name = dict.get_varname(*var_id).unwrap();
-                            let val_str = get_c_repr_type(dict, &val_trm);
-                            s.push_str(&format!("_{}_{}", name, val_str));
-
-                            //}
-                    }
-                } else {
-                    if let laddertypes::TypeID::Var(var_id) = k_id {
-                        let k = dict.get_varname(*var_id).unwrap();
-                        s.push_str(&format!("_{:?}_MISSING", k));
-                        eprintln!("INCOMPLETE MORPHISM INSTANTIATION, missing type parameter {} ({})", k, var_id);
-                    }
-                }
-        }
-        s
-    }
-
-    pub fn expected_c_type_signature(&self, dict: &mut impl TypeDict,
-        σ: &std::collections::HashMap<laddertypes::TypeID, laddertypes::TypeTerm>
-    ) -> String {
-        format!("int {} ({} const * restrict src, {} * restrict dst);",
-            self.instantiated_symbol_name(dict, σ),
-            get_c_repr_definition(dict, self.ty.src_type.clone(), true).expect("cant get c-repr type for src type"),
-            get_c_repr_definition(dict, self.ty.dst_type.clone(), true).expect("cant get c-repr type for dst type"))
-    }
-
-    pub fn generate_instantiation(&self, dict: &mut impl TypeDict, σ: &impl Substitution) -> Option<String> {
-        let mut s = String::new();
-        let symbol = self.instantiated_symbol_name(dict, σ);
-
-        eprintln!("generate instantiation:");
-        let ty = self.ty.clone();
-        eprintln!("full type: {}   ---->    {}", ty.src_type.pretty(dict, 0),  ty.dst_type.pretty(dict,0));
-        let ty = ty.strip_halo().apply_subst(σ);
-        eprintln!("stripped type:  {}   ---->    {}", ty.src_type.pretty(dict, 0),  ty.dst_type.pretty(dict,0));
-
-        let src_c_symbol = get_c_repr_arg_type(dict, &ty.src_type);
-        let dst_c_symbol = get_c_repr_arg_type(dict, &ty.dst_type);
-
-        s.push_str(&format!(r#"
-int {} ( {} const * restrict src, {} * restrict dst ) {{
-"#,
-            symbol, src_c_symbol, dst_c_symbol,
-        ));
-        s.push_str(&self.c_source);
-        s.push_str(&format!(r#"
-    return 0;
-}}
-"#));
-        Some(s)
-    }
-}
-
-
-
-
 
 pub struct LdmcCTargetMorph {
     includes: Vec< String >,
     active_types: Vec< TypeTerm >,
     active_instantiations: Vec< LdmcPrimMorph >,
+    active_lenpfx_types: Vec< (TypeTerm, TypeTerm) >,
+    typedefs: Vec< String >,
     macro_calls: Vec< String >
 }
 
@@ -94,6 +30,8 @@ impl LdmcCTargetMorph {
             ],
             active_instantiations: Vec::new(),
             active_types: Vec::new(),
+            active_lenpfx_types: Vec::new(),
+            typedefs: Vec::new(),
             macro_calls: Vec::new()
         }
     }
@@ -101,34 +39,51 @@ impl LdmcCTargetMorph {
     pub fn add_type(&mut self, dict: &mut impl TypeDict, ty: TypeTerm) {
         let ty = ty.strip();
         if ! self.active_types.contains(&ty) {
-            eprintln!("add type {:?}", ty);
-            match &ty {
-                TypeTerm::Seq { seq_repr, items } =>{
-                    let item_type = items.first().unwrap().clone();
-                    self.add_type(dict, item_type.clone());
+            eprintln!("add type {}", ty.pretty(dict,0));
 
-                    if let Some(seq_repr) = seq_repr {
-                        dict.add_varname("LengthType".into());
-                        if let Ok(σ) =
-                            laddertypes::constraint_system::unify(
-                                seq_repr.as_ref(),
-                                &dict.parse_desugared("<LengthPrefix LengthType>").expect("").sugar(dict)
-                            )
-                        {
-                            let length_type = σ.get(&dict.get_typeid(&"LengthType".into()).expect("")).expect("cant get Length type");
-                            self.add_type(dict, length_type.clone());
-                            self.macro_calls.push(
-                                format!("DEFINE_LENGTH_PREFIX_ARRAY({}, {})\n",
-                                    get_c_repr_type(dict, &length_type),
-                                    get_c_repr_type(dict, &item_type)
+            let (ht,ft) = ty.get_floor_type();
+            if ht.is_empty() {
+
+                match &ft {
+                    TypeTerm::Seq { seq_repr, items } => {
+                        let item_type = items.first().unwrap().clone();
+                        self.add_type(dict, item_type.clone());
+
+                        if let Some(seq_repr) = seq_repr {
+                            dict.add_varname("LengthType".into());
+                            if let Ok(σ) =
+                                laddertypes::constraint_system::unify(
+                                    seq_repr.as_ref(),
+                                    &dict.parse_desugared("<LengthPrefix LengthType>").expect("").sugar(dict)
                                 )
-                            );
+                            {
+                                let length_type = σ.get(&dict.get_typeid(&"LengthType".into()).expect("")).expect("cant get Length type");
+                                self.add_type(dict, length_type.clone());
+                                self.macro_calls.push(
+                                    format!("DEFINE_LENGTH_PREFIX_ARRAY({}, {})\n",
+                                        get_c_repr_type(dict, &length_type),
+                                        get_c_repr_type(dict, &item_type)
+                                    )
+                                );
+                            }
                         }
                     }
+                    _ => {}
                 }
-                _=>{}
+
+                self.active_types.push(ty.clone());
+                if let Some(type_def) = get_c_repr_definition(dict, ft, false) {
+                    let type_name = get_c_repr_type(dict, &ty);
+                    self.typedefs.push(format!("typedef {} {};\n", type_def, type_name));
+                } else {
+                    eprintln!("cant get c-repr type for type '{}'", ty.pretty(dict,0));
+                }
+            } else {
+                let type_name = get_c_repr_type(dict, &ty);
+                let type_def = get_c_repr_type(dict, &ft);
+                self.add_type(dict, ft);
+                self.typedefs.push(format!("typedef {} {};\n", type_def, type_name));
             }
-            self.active_types.push(ty.clone());
         }
     }
 
@@ -162,14 +117,10 @@ impl LdmcCTargetMorph {
 
         source.push('\n');
 
-        for ty in self.active_types {
-            if let Some(type_def) = get_c_repr_definition(dict, ty.clone(), false) {
-                let type_name = get_c_repr_type(dict, &ty);
-                source.push_str(&format!("typedef {} {};\n", type_def, type_name));
-            } else {
-                eprintln!("cant get c-repr type for type '{}'", ty.pretty(dict,0));
-            }
+        for typedef in self.typedefs {
+            source.push_str(&typedef);
         }
+
         source.push('\n');
 
 
@@ -201,13 +152,7 @@ impl LdmcCTargetMorph {
                         //if morph_inst.get_type().strip_halo().src_type.contains_var(*var_id) ||
                         //morph_inst.get_type().strip_halo().dst_type.contains_var(*var_id) {
                             if let Some(val) = σ.get(ty_id) {
-                                let type_var_value =
-                                    if let Some(c_repr_type) = get_c_repr_definition(dict, val.clone(), true) {
-                                        c_repr_type
-                                    } else {
-                                        encode_type_to_value(dict, &val)
-                                    };
-
+                                let type_var_value = get_c_repr_type(dict, val);
                                 c_source.push_str(&format!("    #define {} {}\n", dict.get_typename(&ty_id).unwrap(), type_var_value));
                             }
                             //}
@@ -396,50 +341,6 @@ impl LdmcCTargetMorph {
             MorphismInstance::MapEnum { ψ, enum_repr, variant_morph } => {
                 todo!();
             }
-        }
-    }
-}
-
-pub fn generate_main(dict: &mut impl TypeDict, morph: MorphismInstance<LdmcPrimMorph>) -> Result<String, ()> {
-    let mut target = LdmcCTargetMorph::new();
-    let ty = morph.get_type();
-    match target.add_instantiation(dict, morph) {
-        Ok(inst) => {
-            let mut c_source = target.into_c_source(dict);
-
-            c_source.push_str(&format!(r#"
-        #include <unistd.h>
-
-        int main() {{
-            uint8_t bufIn[4096];
-            uint8_t bufOut[4096];"#));
-
-            let (src_top, src_floor) = ty.src_type.get_floor_type();
-            if src_floor == dict.parse_desugared("<Seq~<ValueTerminated 0> native.UInt8>").expect("").sugar(dict) {
-                c_source.push_str("scanf(\"%s\", bufIn);");
-            } else {
-                c_source.push_str("read(0, bufIn, sizeof(bufIn));");
-            }
-
-            c_source.push_str(&format!(r#"FUSE( {}, (void const*)bufIn, (void*)bufOut );"#, inst.instantiated_symbol_name(dict, &HashMap::new())));
-
-            if let Ok(ψ) = laddertypes::constraint_system::subtype_unify(
-                &ty.src_type,
-                &dict.parse_desugared("<Seq~<ValueTerminated 0> native.UInt8>").expect("").sugar(dict)
-            ) {
-                c_source.push_str("printf(\"%s\\n\", bufOut);");
-            } else {
-                c_source.push_str("write(1, bufOut, sizeof(bufOut));");
-            }
-            c_source.push_str("
-            return 0;
-        }");
-
-            Ok(c_source)
-        }
-        Err(err) => {
-            eprintln!("failed to create morphism instatiation");
-            Err(())
         }
     }
 }

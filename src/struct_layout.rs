@@ -1,7 +1,6 @@
 
-use std::ops::Deref;
 
-use laddertypes::{parser::*, unparser::*, StructMember, TypeTerm, TypeDict, DesugaredTypeTerm};
+use laddertypes::{parser::*, StructMember, TypeTerm, TypeDict, DesugaredTypeTerm};
 
 #[derive(Clone, Copy, Debug)]
 pub enum ObjectSize {

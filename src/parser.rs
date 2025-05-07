@@ -19,7 +19,7 @@ pub fn morphism_base_parser(
     just("```")
     .then(take_until(just("```")))
     .map(
-        move |(a, (b, c))| {
+        move |(_a, (b, _c))| {
             b.iter().collect()
         }
     )

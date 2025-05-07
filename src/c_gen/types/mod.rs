@@ -1,9 +1,9 @@
 use {
-    crate::{morphism::LdmcPrimMorph, struct_layout::{get_type_size, LayoutType, ObjectSize, StructLayout}},
-    chumsky::chain::Chain, laddertypes::{morphism::{MorphismInstance, MorphismType},
+    crate::struct_layout::LayoutType,
+    chumsky::chain::Chain, laddertypes::{morphism::MorphismType,
         parser::*,
         substitution::Substitution,
-        unparser::*, EnumVariant, StructMember, TypeTerm, TypeDict, DesugaredTypeTerm}, std::thread::yield_now
+        unparser::*, EnumVariant, StructMember, TypeTerm, TypeDict}
 };
 
 /*
@@ -80,6 +80,16 @@ pub fn get_c_repr_definition(dict: &mut impl TypeDict, t: TypeTerm, skip_pointer
                 else if let Ok((ψ, σ)) = laddertypes::constraint_system::subtype_unify(
                     seq_repr.as_ref(),
                     &dict.parse_desugared("<ValueTerminated TermValue>").expect("parse template type").sugar(dict)
+                ) {
+                    if skip_pointer {
+                        Some(item_c_type)
+                    } else {
+                        Some(format!("{} *", item_c_type))
+                    }
+                }
+                else if let Ok((ψ, σ)) = laddertypes::constraint_system::subtype_unify(
+                    seq_repr.as_ref(),
+                    &dict.parse_desugared("MsbCont").expect("parse template type").sugar(dict)
                 ) {
                     if skip_pointer {
                         Some(item_c_type)
@@ -216,6 +226,12 @@ pub fn get_c_repr_arg_type(dict: &mut impl TypeDict, t: &laddertypes::TypeTerm)-
                 if let Ok(ψ) = laddertypes::constraint_system::subtype_unify(
                     seq_repr,
                     &dict.parse_desugared("<ValueTerminated TerminatorValue>").expect("").sugar(dict)
+                ) {
+                    return get_c_repr_type(dict, &items[0].clone().strip().get_floor_type().1);
+                }
+                else if let Ok(ψ) = laddertypes::constraint_system::subtype_unify(
+                    seq_repr,
+                    &dict.parse_desugared("MsbCont").expect("").sugar(dict)
                 ) {
                     return get_c_repr_type(dict, &items[0].clone().strip().get_floor_type().1);
                 }

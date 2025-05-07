@@ -38,15 +38,15 @@ morph_posint_radix_le (SrcRadix:ℤ, DstRadix:ℤ)
         value += src->items[src->len - i - 1];
     }
 
-    length_prefix_uint64_t_array_uint64_t_clear( dst );
+    length_prefix_nativeUInt64_array_nativeUInt64_clear( dst );
 
     #if DstRadix==0
-        length_prefix_uint64_t_array_uint64_t_push( dst, value );
+        length_prefix_nativeUInt64_array_nativeUInt64_push( dst, value );
     #else
         if( value == 0 ) {
-            length_prefix_uint64_t_array_uint64_t_push( dst, 0 );
+            length_prefix_nativeUInt64_array_nativeUInt64_push( dst, 0 );
         } else while( value > 0 ) {
-            length_prefix_uint64_t_array_uint64_t_push( dst, value % DstRadix );
+            length_prefix_nativeUInt64_array_nativeUInt64_push( dst, value % DstRadix );
             value /= DstRadix;
         }
     #endif
@@ -97,7 +97,7 @@ morph_posint_endianness (Radix:ℤ)
     ~ <PosInt Radix BigEndian>
     ~ <Seq~<LengthPrefix native.UInt64> <Digit Radix> ~ native.UInt64>
 ```
-    return length_prefix_uint64_t_array_uint64_t_reverse( src, dst );
+    return length_prefix_nativeUInt64_array_nativeUInt64_reverse( src, dst );
 ```
 
 morph_posint_endianness (Radix:ℤ)
@@ -108,5 +108,5 @@ morph_posint_endianness (Radix:ℤ)
     ~ <PosInt Radix LittleEndian>
     ~ <Seq~<LengthPrefix native.UInt64> <Digit Radix> ~ native.UInt64>
 ```
-    return length_prefix_uint64_t_array_uint64_t_reverse( src, dst );
+    return length_prefix_nativeUInt64_array_nativeUInt64_reverse( src, dst );
 ```
