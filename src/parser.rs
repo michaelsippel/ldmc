@@ -1,7 +1,7 @@
 use {
     crate::morphism::LdmcPrimMorph, chumsky::{
         prelude::*, text::*
-    }, laddertypes::{morphism::MorphismType, parser::*, BimapTypeDict, TypeDict}, std::sync::{Arc, RwLock}
+    }, laddertypes::{TypeTerm, morphism::MorphismType, parser::*, BimapTypeDict, TypeDict}, std::sync::{Arc, RwLock}
 };
 
 /* morphism-base text format:
@@ -59,8 +59,8 @@ pub fn morphism_base_parser(
                 ty_args.push((var_id, kind));
             }
 
-            let src_type = type_dict.parse_desugared(&src_type.iter().collect::<String>()).expect("couldnt parse src type").sugar(&mut *type_dict);
-            let dst_type = type_dict.parse_desugared(&dst_type.iter().collect::<String>()).expect("couldnt parse dst type").sugar(&mut *type_dict);
+            let src_type = type_dict.parse(&src_type.iter().collect::<String>()).expect("couldnt parse src type");
+            let dst_type = type_dict.parse(&dst_type.iter().collect::<String>()).expect("couldnt parse dst type");
 
             LdmcPrimMorph {
                 symbol,
@@ -75,4 +75,26 @@ pub fn morphism_base_parser(
         .separated_by(text::newline())
 
     )
+}
+
+pub fn morphism_type_parser(
+    mut type_dict: Arc<RwLock< BimapTypeDict >>
+) -> impl Parser<char, (String, TypeTerm, TypeTerm), Error = Simple<char>> {
+    ident()
+        .padded()
+        .then(just(":").ignored())
+        .then(
+            take_until(just("-->").ignored())
+        )
+        .then(take_until(end()))
+        .map({
+            let type_dict = type_dict.clone();
+            move |((name, src_type), dst_type)| {
+                (
+                    name.0,
+                    type_dict.clone().parse(&src_type.0.iter().collect::<String>()).expect("parse type"),
+                    type_dict.clone().parse(&dst_type.0.iter().collect::<String>()).expect("parse type")
+                )
+            }
+        })
 }

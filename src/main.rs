@@ -9,33 +9,66 @@ use {
     crate::{
         morphism::LdmcPrimMorph,
         parser::morphism_base_parser,
-    },
-    ariadne::{Color, Label, Report, ReportKind, Source},
-    chumsky::prelude::*,
-    laddertypes::{
+    }, ariadne::{Color, Label, Report, ReportKind, Source}, chumsky::prelude::*, clap::{Parser, Subcommand}, laddertypes::{
         morphism::MorphismType,
         parser::ParseLadderType, BimapTypeDict
-    },
-    std::{sync::{Arc, RwLock}},
-    tiny_ansi::TinyAnsi
+    }, parser::morphism_type_parser, std::{path::PathBuf,
+    sync::{Arc, RwLock}}, tiny_ansi::TinyAnsi,
+    walkdir::WalkDir
 };
 
-fn main() {
-    let mut type_dict = Arc::new(RwLock::new(BimapTypeDict::new()));
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Args {
+    #[arg(short='b', long)]
+    morphism_base: Vec<PathBuf>,
 
+    #[arg(short='m', long="morph")]
+    morphisms: Vec<String>
+}
+
+fn main() {
+    let args = Args::parse();
+    let mut type_dict = Arc::new(RwLock::new(BimapTypeDict::new()));
     let mut morphism_base = laddertypes::morphism_base::MorphismBase::<LdmcPrimMorph>::new();
 
-    let mut args = std::env::args().skip(1);
-    let src_type_arg = args.next().expect("src type expected");
-    let dst_type_arg = args.next().expect("dst type expected");
+    // 1. load morphism base
+    let mut mb_paths = args.morphism_base;
 
-    for mb_path in args {
+    // 1.1. pfade ermitteln
+    let env_var = "MORPHISM_BASE";
+    let suffix = ".morphism-base";
+
+    match std::env::var(env_var) {
+        Ok(path_str) => {
+            let path = std::path::Path::new(&path_str);
+            if path.is_dir() {
+                for entry in WalkDir::new(path)
+                    .into_iter()
+                    .filter_map(Result::ok)
+                    .filter(|e| e.path().is_file() && e.path().extension().map_or(false, |ext| ext == &suffix[1..]))
+                {
+                    mb_paths.push(entry.path().into());
+                }
+            } else {
+                eprintln!("morphism-base path is not a directory: {:?}", path);
+            }
+        }
+        Err(e) => {
+            eprintln!("failed to read environment variable {}: {}", env_var, e);
+        }
+    }
+
+    // 1.2. read files
+    for mb_path in mb_paths {
         let src = std::fs::read_to_string(mb_path.clone()).expect("failed to read morphism base");
+
+        use chumsky::Parser;
         let result = morphism_base_parser(type_dict.clone()).parse(src.clone());
         match result {
             Ok((includes, morphisms)) => {
                 println!("{}",includes);
-                eprintln!("[{}] parse ok.", mb_path.bright_yellow());
+                eprintln!("[{}] parse ok.", mb_path.to_str().unwrap().bright_yellow());
                 for m in morphisms {
                     morphism_base.add_morphism(m);
                 }
@@ -57,10 +90,17 @@ fn main() {
         }
     }
 
-    let src_type = type_dict.parse( src_type_arg.as_str() ).expect("");
-    let dst_type = type_dict.parse( dst_type_arg.as_str() ).expect("");
+    // 2. Generate Morphisms
+    let mut instances = Vec::new();
+    for morph_decl in args.morphisms.iter() {
+        use chumsky::Parser;
+        if let Ok((name, src_type, dst_type)) = morphism_type_parser(type_dict.clone()).parse(morph_decl.as_str()) {
+            let ty = MorphismType{ src_type, dst_type };
+            instances.push( (name, morphism_base.get_morphism_instance( &ty ).expect("failed to find morphism")) );
+        }
+    }
 
-    let ty = MorphismType{ src_type, dst_type };
-    let m = morphism_base.get_morphism_instance( &ty ).expect("failed to find morphism");
-    println!("{}", crate::c_gen::gen_main::generate_main(&mut type_dict, m).expect("failed to generate main function"));
+    println!("{}",
+        crate::c_gen::gen_lib::generate_lib(&mut type_dict, instances).expect("failed to generate main function")
+    );
 }
