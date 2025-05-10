@@ -9,12 +9,15 @@ use {
     crate::{
         morphism::LdmcPrimMorph,
         parser::morphism_base_parser,
-    }, ariadne::{Color, Label, Report, ReportKind, Source}, chumsky::prelude::*, clap::{Parser, Subcommand}, laddertypes::{
-        morphism::MorphismType,
-        parser::ParseLadderType, BimapTypeDict
-    }, parser::morphism_type_parser, std::{path::PathBuf,
-    sync::{Arc, RwLock}}, tiny_ansi::TinyAnsi,
-    walkdir::WalkDir
+    },
+    laddertypes::{
+        morphism::MorphismType, BimapTypeDict
+    }, parser::morphism_type_parser,
+    ariadne::{Color, Label, Report, ReportKind, Source},
+    clap::Parser,
+    walkdir::WalkDir,
+    tiny_ansi::TinyAnsi,
+    std::{path::PathBuf, sync::{Arc, RwLock}},
 };
 
 #[derive(Parser, Debug)]

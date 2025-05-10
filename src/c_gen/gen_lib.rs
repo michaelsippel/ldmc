@@ -21,18 +21,23 @@ pub fn generate_lib(
                     uint8_t bufIn[4096];
                     uint8_t bufOut[4096];"#));
 
-                    let (src_top, src_floor) = inst.ty.src_type.get_floor_type();
-                    if src_floor == dict.parse_desugared("<Seq~<ValueTerminated 0> native.UInt8>").expect("").sugar(dict) {
+                    if let Ok(_) = laddertypes::subtype_unify(
+                        &inst.ty.src_type,
+                        &dict.parse("<Seq~<ValueTerminated 0> Char~Ascii~native.UInt8>").expect("")
+                    ) {
                         c_source.push_str("scanf(\"%s\", bufIn);");
                     } else {
                         c_source.push_str("read(0, bufIn, sizeof(bufIn));");
                     }
 
-                    c_source.push_str(&format!(r#"FUSE( {}, (void const*)bufIn, (void*)bufOut );"#, inst.instantiated_symbol_name(dict, &HashMap::new())));
+                    c_source.push_str(
+                        &format!(r#"FUSE( {}, (void const*)bufIn, (void*)bufOut );"#,
+                            inst.instantiated_symbol_name(dict, &HashMap::new()))
+                    );
 
-                    if let Ok(ψ) = laddertypes::constraint_system::subtype_unify(
-                        &inst.ty.src_type,
-                        &dict.parse_desugared("<Seq~<ValueTerminated 0> native.UInt8>").expect("").sugar(dict)
+                    if let Ok(ψ) = laddertypes::subtype_unify(
+                        &inst.ty.dst_type,
+                        &dict.parse("<Seq~<ValueTerminated 0> native.UInt8>").expect("")
                     ) {
                         c_source.push_str("printf(\"%s\\n\", bufOut);");
                     } else {
