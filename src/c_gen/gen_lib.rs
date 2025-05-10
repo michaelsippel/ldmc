@@ -1,12 +1,14 @@
 use {
-    super::types::get_c_repr_arg_type, crate::{c_gen::LdmcCTargetMorph, LdmcPrimMorph}, laddertypes::{morphism::MorphismInstance, parser::*, TypeDict}, std::collections::HashMap
+    super::types::get_c_repr_arg_type, crate::{c_gen::LdmcCTargetMorph, LdmcPrimMorph}, laddertypes::{morphism::MorphismInstance, parser::*, MorphismType, TypeDict}, std::collections::HashMap
 };
 
 pub fn generate_lib(
     dict: &mut impl TypeDict,
+    include_blocks: Vec< String >,
+    include_dependencies: HashMap< MorphismType, usize >,
     morphisms: Vec< (String, MorphismInstance<LdmcPrimMorph>) >
 ) -> Result<String, ()> {
-    let mut target = LdmcCTargetMorph::new();
+    let mut target = LdmcCTargetMorph::new( include_blocks, include_dependencies );
     let mut wrappers = String::new();
 
     for (name, morph) in morphisms {

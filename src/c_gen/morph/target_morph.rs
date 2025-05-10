@@ -1,18 +1,20 @@
 use {
     crate::{
         c_gen::types::{
-            encode_morph_type_to_symbol, get_c_repr_definition, get_c_repr_type, encode_type_to_value
+            encode_morph_type_to_symbol, encode_type_to_value, get_c_repr_definition, get_c_repr_kind, get_c_repr_type
         },
         morphism::LdmcPrimMorph
     },
     laddertypes::{
-        parser::*, MorphismInstance, TypeDict, TypeTerm, Morphism
+        parser::*, Morphism, MorphismInstance, MorphismType, TypeDict, TypeTerm
     },
     std::collections::HashMap
 };
 
 pub struct LdmcCTargetMorph {
-    includes: Vec< String >,
+    include_blocks: Vec< String >,
+    include_dependencies: HashMap< MorphismType, usize >,
+    active_includes: Vec< usize >,
     active_types: Vec< TypeTerm >,
     active_instantiations: Vec< LdmcPrimMorph >,
     active_lenpfx_types: Vec< (TypeTerm, TypeTerm) >,
@@ -21,19 +23,35 @@ pub struct LdmcCTargetMorph {
 }
 
 impl LdmcCTargetMorph {
-    pub fn new() -> Self {
-        LdmcCTargetMorph {
-            includes: vec![
-                "#include <stdint.h>".into(),
-                "#include <array/length-prefix.h>".into(),
-                "#define FUSE(morph, src, dst) { int result = morph(src,dst); if(result) return result; }".into(),
-            ],
+    pub fn add_required_include_block(&mut self, block: String) {
+        let i = self.include_blocks.len();
+        self.active_includes.push(i);
+        self.include_blocks.push(block);
+    }
+
+    pub fn new(
+        include_blocks: Vec< String >,
+        include_dependencies: HashMap< MorphismType, usize >
+    ) -> Self {
+        let mut m = LdmcCTargetMorph {
+            include_blocks,
+            include_dependencies,
+            active_includes: Vec::new(),
             active_instantiations: Vec::new(),
             active_types: Vec::new(),
             active_lenpfx_types: Vec::new(),
             typedefs: Vec::new(),
             macro_calls: Vec::new()
-        }
+        };
+
+        m.add_required_include_block(
+            "/* default ldmc includes */
+#include <stdint.h>
+#define FUSE(morph, src, dst) { int result = morph(src,dst); if(result) return result; }
+
+".into()
+        );
+        m
     }
 
     pub fn add_type(&mut self, dict: &mut impl TypeDict, ty: TypeTerm) {
@@ -106,15 +124,14 @@ impl LdmcCTargetMorph {
 
     pub fn into_c_source(mut self, dict: &mut impl TypeDict) -> String {
         let mut source = String::new();
-        self.includes.dedup();
+        self.active_includes.dedup();
+        self.typedefs.dedup();
         self.macro_calls.dedup();
-        self.active_types.dedup();
 
-        for inc in self.includes {
-            source.push_str(&inc);
+        for i in self.active_includes {
+            source.push_str( &self.include_blocks[i] );
             source.push('\n');
         }
-
         source.push('\n');
 
         for typedef in self.typedefs {
@@ -146,6 +163,11 @@ impl LdmcCTargetMorph {
 
         match &morph_inst {
             MorphismInstance::Primitive { ψ, σ, morph } => {
+                if let Some(i) = self.include_dependencies.get(&morph.get_type()) {
+                    self.active_includes.push(*i);
+                }
+
+
                 let mut c_source = String::new();
                 for (ty_id, kind) in morph.type_args.iter() {
                     if let laddertypes::TypeID::Var(var_id) = ty_id {

@@ -9,15 +9,9 @@ use {
     crate::{
         morphism::LdmcPrimMorph,
         parser::morphism_base_parser,
-    },
-    laddertypes::{
-        morphism::MorphismType, BimapTypeDict
-    }, parser::morphism_type_parser,
-    ariadne::{Color, Label, Report, ReportKind, Source},
-    clap::Parser,
-    walkdir::WalkDir,
-    tiny_ansi::TinyAnsi,
-    std::{path::PathBuf, sync::{Arc, RwLock}, io::Write},
+    }, ariadne::{Color, Label, Report, ReportKind, Source}, clap::Parser, laddertypes::{
+        morphism::MorphismType, BimapTypeDict, Morphism
+    }, parser::morphism_type_parser, std::{io::Write, path::PathBuf, sync::{Arc, RwLock}}, tiny_ansi::TinyAnsi, walkdir::WalkDir
 };
 
 #[derive(Parser, Debug)]
@@ -66,6 +60,10 @@ fn main() {
     }
 
     // 1.2. read files
+
+    let mut include_blocks = Vec::new();
+    let mut include_dependencies = std::collections::HashMap::new();
+
     for mb_path in mb_paths {
         let src = std::fs::read_to_string(mb_path.clone()).expect("failed to read morphism base");
 
@@ -73,9 +71,16 @@ fn main() {
         let result = morphism_base_parser(type_dict.clone()).parse(src.clone());
         match result {
             Ok((includes, morphisms)) => {
-                println!("{}",includes);
                 eprintln!("[{}] parse ok.", mb_path.to_str().unwrap().bright_yellow());
+
+                let include_idx = include_blocks.len();
+
+                let mut includes_prefixed = format!("/* from `{}` */", mb_path.display());
+                includes_prefixed.push_str(&includes);
+                include_blocks.push(includes_prefixed);
+
                 for m in morphisms {
+                    include_dependencies.insert( m.get_type(), include_idx );
                     morphism_base.add_morphism(m);
                 }
             }
@@ -106,7 +111,7 @@ fn main() {
         }
     }
 
-    let c_source = crate::c_gen::gen_lib::generate_lib(&mut type_dict, instances).expect("failed to generate library");
+    let c_source = crate::c_gen::gen_lib::generate_lib(&mut type_dict, include_blocks, include_dependencies, instances).expect("failed to generate library");
     if let Some(out_path) = args.output {
         let mut file = std::fs::File::create(out_path).expect("failed to open output file");
         file.write_all(c_source.as_bytes()).expect("failed to write output file");
