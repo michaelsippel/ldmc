@@ -36,7 +36,7 @@ morph_digit_as_char_to_uint64 (Radix:ℤ)
     else if( *src >= 'A' && *src <= 'F')
         *dst = 0xa + *src - 'A';
     else {
-        fprintf(stderr, "invalid digit 0x%x\n", *src);
+        fprintf(stderr, "invalid digit 0x%x (radix %u)\n", *src, Radix);
         return -1;
     }
 
