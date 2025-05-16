@@ -3,7 +3,7 @@
 #include <stdlib.h>
 ```
 
-morph_seqseq_valsep_uint8 (T: Type, SrcDelim: T, DstDelim: T)
+morph_valsep_delim (T: Type, SrcDelim: T, DstDelim: T)
       < Seq <Seq T> >
     ~ < ValueSep SrcDelim T >
     ~ < Seq~<LengthPrefix native.UInt64> T >
@@ -22,6 +22,9 @@ morph_seqseq_valsep_uint8 (T: Type, SrcDelim: T, DstDelim: T)
             if( DstDelim == '\n' ) {
                 PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, push)( dst, '\\' );
                 PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, push)( dst, 'n' );
+            } else {
+                PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, push)( dst, '\\' );
+                PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, push)( dst, DstDelim );
             }
         } else {
             PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, push)( dst, src->items[i] );

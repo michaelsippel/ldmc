@@ -13,9 +13,9 @@ morph_array_as_valterm_to_lenpfx (Terminator:native.UInt8)
 ```
 
 
-morph_array_as_lenpfx_to_valterm (Terminator:native.UInt8)
-    <Seq~<LengthPrefix native.UInt64> native.UInt8>
---> <Seq~<ValueTerminated Terminator> native.UInt8>
+morph_array_as_lenpfx_to_valterm (T: Type, Terminator: T)
+    <Seq~<LengthPrefix native.UInt64> T>
+--> <Seq~<ValueTerminated Terminator> T>
 ```
     for( uint64_t i = 0; i < src->len; ++i )
         *dst++ = src->items[i];
