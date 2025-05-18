@@ -10,9 +10,14 @@ use {
     crate::{
         morphism::LdmcPrimMorph,
         parser::morphism_base_parser,
-    }, ariadne::{Color, Label, Report, ReportKind, Source}, clap::Parser, laddertypes::{
+        viz::{Visualization, MorphbaseVisualizationPane},
+    },
+    ariadne::{Color, Label, Report, ReportKind, Source}, clap::Parser, laddertypes::{
         morphism::MorphismType, BimapTypeDict, Morphism
-    }, parser::morphism_type_parser, std::{io::Write, path::PathBuf, str::FromStr, sync::{Arc, RwLock}}, tiny_ansi::TinyAnsi, viz::ModulePos, walkdir::WalkDir
+    },
+    parser::morphism_type_parser, std::{io::Write, path::PathBuf, str::FromStr, sync::{Arc, RwLock}},
+    tiny_ansi::TinyAnsi,
+    walkdir::WalkDir,
 };
 
 #[derive(Parser, Debug)]
@@ -29,11 +34,6 @@ struct Args {
 
     #[arg(long)]
     html: Option<PathBuf>
-}
-
-fn basename_without_extension(path: &PathBuf) -> Option<String> {
-    path.file_stem()  // Gets the file name without extension
-        .and_then(|stem| stem.to_str().map(|s| s.to_string()))
 }
 
 fn main() {
@@ -76,27 +76,13 @@ fn main() {
     let mut include_blocks = Vec::new();
     let mut include_dependencies = std::collections::HashMap::new();
 
-    let mut viz_nodes = Vec::new();
-    let mut modules = std::collections::HashMap::new();
-
-    let mut i = 0;
-    let mut n_modules = mb_paths.len();
+    let mut viz = viz::Visualization::new();
+    let mut morphbase_pane = MorphbaseVisualizationPane::new(mb_paths.len());
 
     for mb_path in mb_paths {
-        let rot = 6.283 *  (i as f64) / (n_modules as f64);
-        i += 1;
-
-        let radius = 1000.0 + 500.0 * f64::sin(3.0*rot);
-        let modpos = (2.0*radius*rot.cos(), radius*rot.sin());
-
-        modules.insert(
-           basename_without_extension(&mb_path).unwrap(),
-           ModulePos {
-               x:  modpos.0,
-               y:  modpos.1,
-               max_morphisms: 0,
-               next_pos_count: 0
-           });
+        let modname = mb_path.file_stem().unwrap().to_str().unwrap().to_string();
+        viz.add_module(modname.clone());
+        morphbase_pane.add_module(modname.clone());
 
         let src = std::fs::read_to_string(mb_path.clone()).expect("failed to read morphism base");
 
@@ -114,13 +100,8 @@ fn main() {
 
                 for m in morphisms {
                     include_dependencies.insert( m.get_type(), include_idx );
-                    viz_nodes.push( viz::VizNode {
-                        module: basename_without_extension(&mb_path).unwrap(),
-                        morph: m.clone()
-                    });
-                    if let Some(m) = modules.get_mut(&basename_without_extension(&mb_path).unwrap()) {
-                        m.max_morphisms += 1;
-                    }
+                    morphbase_pane.add_morphism( &modname, &m );
+
                     morphism_base.add_morphism(m);
                 }
             }
@@ -142,14 +123,9 @@ fn main() {
         }
     }
 
-    if let Some(html_path) = args.html {
-        let mut viz = viz::Visualization { nodes: viz_nodes, modules };
-        let html_src = viz.into_html(&mut type_dict, vec![
-            PathBuf::from_str("file:///home/micha/projects/syntaxAlchemist/ldmc/example-layout.csv").unwrap()
-        ]);
-        let mut output = std::fs::File::create(html_path).expect("couldnt open file");
-        write!(output, "{}", html_src);
-    }
+    eprintln!("done loading");
+    morphbase_pane.build_svg(&mut type_dict);
+    viz.add_pane( morphbase_pane );
 
     // 2. Generate Morphisms
     let mut instances = Vec::new();
@@ -177,5 +153,13 @@ fn main() {
         }
     } else {
         eprintln!("No instances");
+    }
+
+    if let Some(html_path) = args.html {
+        let html_src = viz.into_html(&mut type_dict, vec![
+            PathBuf::from_str("file:///home/micha/projects/syntaxAlchemist/ldmc/example-layout.csv").unwrap()
+        ]);
+        let mut output = std::fs::File::create(html_path).expect("couldnt open file");
+        write!(output, "{}", html_src);
     }
 }
