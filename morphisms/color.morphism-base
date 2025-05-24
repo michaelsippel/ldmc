@@ -1,0 +1,79 @@
+```
+#include <math.h>
+```
+
+morph color_as_rgb_to_hsv :
+    RgbaColor ~ RGB ~ {
+            red:   ℝ ~ native.Float32;
+            green: ℝ ~ native.Float32;
+            blue:  ℝ ~ native.Float32;
+            alpha: ℝ ~ native.Float32;
+          }
+--> RgbaColor ~ HSV ~ {
+            hue:        Angle ~ Turns ~ ℝ ~ native.Float32;
+            saturation: ℝ ~ native.Float32;
+            value:      ℝ ~ native.Float32;
+            alpha:      ℝ ~ native.Float32;
+          }
+= ```
+    float max = fmaxf(fmaxf(src->red, src->green), src->blue);
+    float min = fminf(fminf(src->red, src->green), src->blue);
+    float delta = max - min;
+
+    float hue_turns;
+    if (delta == 0) {
+        hue_turns = 0;
+    } else if (max == src->red) {
+        hue_turns = fmodf(((src->green - src->blue) / delta + 6), 6) / 6.0;
+    } else if (max == src->green) {
+        hue_turns = (((src->blue - src->red) / delta) + 2) / 6.0;
+    } else {
+        hue_turns = (((src->red - src->green) / delta) + 4) / 6.0;
+    }
+
+    dst->hue = hue_turns;
+    dst->saturation = (max == 0) ? 0 : (delta / max);
+    dst->value = max;
+    dst->alpha = src->alpha;
+```;
+
+
+morph_color_as_hsv_to_rgb :
+    RgbaColor ~ HSV ~ {
+            hue:        Angle ~ Turns ~ ℝ ~ native.Float32;
+            saturation: ℝ ~ native.Float32;
+            value:      ℝ ~ native.Float32;
+            alpha:      ℝ ~ native.Float32;
+          }
+--> RgbaColor ~ RGB ~ {
+            red:   ℝ ~ native.Float32;
+            green: ℝ ~ native.Float32;
+            blue:  ℝ ~ native.Float32;
+            alpha: ℝ ~ native.Float32;
+          }
+= ```
+    float C = src->value * src->saturation;
+    float X = C * (1 - fabsf(fmodf(src->hue * 6.0, 2) - 1));
+    float m = src->value - C;
+
+    float r, g, b;
+
+    if (src->hue >= 0 && src->hue < 1.0 / 6.0) {
+        r = C; g = X; b = 0;
+    } else if (src->hue >= 1.0 / 6.0 && src->hue < 2.0 / 6.0) {
+        r = X; g = C; b = 0;
+    } else if (src->hue >= 2.0 / 6.0 && src->hue < 3.0 / 6.0) {
+        r = 0; g = C; b = X;
+    } else if (src->hue >= 3.0 / 6.0 && src->hue < 4.0 / 6.0) {
+        r = 0; g = X; b = C;
+    } else if (src->hue >= 4.0 / 6.0 && src->hue < 5.0 / 6.0) {
+        r = X; g = 0; b = C;
+    } else {
+        r = C; g = 0; b = X;
+    }
+
+    dst->red = r + m;
+    dst->green = g + m;
+    dst->blue = b + m;
+    dst->alpha = src->alpha;
+```;

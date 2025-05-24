@@ -1,0 +1,34 @@
+```
+```
+
+morph ref_to_val8 : ∀T
+    < Ref~Ptr T >
+    ~ native.Address
+--> T~native.UInt8
+= ```
+    *dst = **src ;
+```;
+
+morph ref_to_val16 : ∀T
+    < Ref~Ptr T~native.UInt16 >
+    ~ native.Address
+--> T~native.UInt16
+= ```
+    *dst = **src ;
+```;
+
+morph ref_to_val32 : ∀T
+    < Ref~Ptr T~native.UInt32 >
+    ~ native.Address
+--> T~native.UInt32
+= ```
+    *dst = **src ;
+```;
+
+morph ref_to_val64 : ∀T
+    < Ref~Ptr T~native.UInt64 >
+    ~ native.Address
+--> T~native.UInt64
+= ```
+    *dst = **src ;
+```;

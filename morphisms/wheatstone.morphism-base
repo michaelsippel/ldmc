@@ -1,0 +1,39 @@
+```
+```
+
+morph wheatstone_reading_to_ohms :
+    ∀Vcc: Potential ~ Volts ~ ℝ
+    ∀R1: Resistance ~ Ohms ~ ℝ
+    ∀R2: Resistance ~ Ohms ~ ℝ
+    ∀R3: Resistance ~ Ohms ~ ℝ
+      Resistance ~ <WheatstoneBridge Vcc R1 R2 R3> ~ Potential ~ Volts ~ ℝ ~ native.Float64
+-->   Resistance ~ Ohms ~ ℝ ~ native.Float64
+= ```
+    // Voltage at midpoints of two voltage dividers:
+    //            o Vcc
+    //        _/    \_
+    //    R1 | |    | | R3
+    //       |_|    |_|
+    //       /        \
+    //  v1  o––(*src)––o v2
+    //      \_      _/
+    //   R2 | |    | | Rx = (*dst)
+    //      |_|    |_|
+    //        \   /
+    //          o   GND
+    constexpr double v1 = Vcc * ((double)R2 / ((double)R1 + (double)R2));
+    double v2 = v1 + *src;
+
+    printf("v1 = %f\n", v1);
+    printf("v2 = %f\n", v2);
+
+    if( v2 < (double)Vcc ) {
+        // voltage divider equation:
+        //   v2/Vcc = Rx/(Rx + R3)
+        //   Rx = (v2*R3) / (Vcc-v2)
+        *dst = (v2 * (double)R3) / (Vcc - v2);
+        printf("R = %f Ω \n", *dst);
+    } else {
+        fprintf(stderr, "Error");
+    }
+```;

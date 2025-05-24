@@ -1,0 +1,16 @@
+```
+```
+
+morph energy_as_wh_to_joule :
+    Energy ~ Wh ~ ℝ ~ native.Float64
+--> Energy ~ Joule ~ ℝ ~ native.Float64
+= ```
+    *dst = *src * 3600.0;
+```;
+
+morph energy_as_joule_to_wh :
+    Energy ~ Joule ~ ℝ ~ native.Float64
+--> Energy ~ Wh ~ ℝ ~ native.Float64
+= ```
+    *dst = *src / 3600.0;
+```;
