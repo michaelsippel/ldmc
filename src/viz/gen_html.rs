@@ -188,12 +188,11 @@ impl Visualization {
                   );
                 }
 
-                function centerPane(pane) {
+                function centerPane(pane, targetWidth) {
                   const canvasGroup = pane.getElementById("canvasGroup");
                   const svgWidth = pane.clientWidth;
                   const svgHeight = pane.clientHeight;
 
-                  const targetWidth = 8000; // Virtual width of content in SVG space
                   const scale = svgWidth / targetWidth;
 
                   // Center the canvasGroup at the middle of the screen
@@ -466,11 +465,12 @@ impl Visualization {
 "##);
 
         for pane in self.panes.iter() {
+            let target_width = 4000;
             js.push_str(&format!(r##"
                 pane = document.getElementById('{}');
-                centerPane( pane );
+                centerPane( pane, {} );
                 setupEventListenersForPane( pane );
-            "##, pane.id()));
+            "##, pane.id(), target_width));
         }
 
         js.push_str(r##"

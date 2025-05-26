@@ -43,7 +43,9 @@ impl Visualization {
         self.panes.push(Box::new(pane));
     }
 
-    pub fn add_morph_inst(&mut self, name: String, morph: MorphismInstance<LdmcPrimMorph>) {
-        self.add_pane( MorphinstVizPane::new(name, morph) );
+    pub fn add_morph_inst(&mut self, name: String, morph: MorphismInstance<LdmcPrimMorph>, dict: &mut impl TypeDict) {
+        let mut morph_pane = MorphinstVizPane::new(name, morph);
+        morph_pane.build_svg(dict);
+        self.add_pane( morph_pane );
     }
 }

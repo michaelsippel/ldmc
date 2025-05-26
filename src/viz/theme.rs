@@ -205,6 +205,15 @@ impl Visualization {
                 font-family: monospace;
             }
 
+            .type-node .type {
+                font-size: 32px;
+            }
+            .type-node .infix,
+            .type-node .bracket {
+                font-size: 42px;
+                font-weight: bold;
+            }
+
             /* Toolbar */
             #toolbar {
                 position: absolute;
