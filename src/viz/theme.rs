@@ -29,17 +29,39 @@ fn generate_css_theme(identifiers: &Vec<String>) -> String {
                 fill: {};
                 stroke-width: 0.5;
             }}
+            line.arrow {{
+                stroke: #111;
+                stroke-width: 4;
+                marker-end: url(#arrowhead);
+                pointer-events: none;
+            }}
+            #mod-{} line.arrow2 {{
+                stroke: {};
+                stroke-width: 8;
+                marker-end: url(#arrowhead2);
+                pointer-events: none;
+            }}
+            #mod-{} path {{
+                stroke: {};
+                pointer-events: none;
+            }}
+            #mod-{} rect.struct-bg {{
+                opacity: 0.98;
+                fill: {};
+                filter: blur(300px) grayscale(85%);
+            }}
             body.dark text.module-{} {{
                 stroke: #ddd;
             }}
             body.light text.module-{} {{
                 stroke: #555;
             }}
-            circle.module-bg-{} {{
+            .module-bg-{} {{
                 fill: {};
                 opacity: 0.2;
+                filter: blur(50px) grayscale(10%);
             }}
-        "##, ident, color, ident, color, ident, ident, ident, color));
+        "##, ident, color, ident, color, ident, color, ident, color, ident, color, ident, ident, ident, color));
     }
 
     css
@@ -169,7 +191,7 @@ impl Visualization {
             }
             .module-label {
                 font-weight: bold;
-                font-size: 48px;
+                font-size: 80px;
                 fill: #222;
                 pointer-events: none;
             }
@@ -190,7 +212,7 @@ impl Visualization {
             /* Types */
             .morph-name {
                 font-family: monospace;
-                font-size: 32px;
+                font-size: 48px;
             }
             .infix, .bracket {
                 fill: #754000;
@@ -210,6 +232,10 @@ impl Visualization {
                 fill: green;
                 font-size: 14px;
                 font-family: monospace;
+            }
+
+            .complex-opening {
+            font-size: 200px;
             }
 
 

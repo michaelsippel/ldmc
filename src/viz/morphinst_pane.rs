@@ -3,24 +3,13 @@ use laddertypes::{unparser::*, Morphism, MorphismInstance, TypeDict, TypeTerm};
 use crate::morphism::LdmcPrimMorph;
 use crate::viz::{unparse_type_to_svg, VisualizationPane};
 
-enum EdgeLabel {
-    Prim{
-        morphname: String
-    },
-    Complex{
-        name: String,
-        opening: String,
-        svgtext: String,
-    }
-}
-
-struct Edge {
+pub struct Edge {
     src_id: String,
     dst_id: String,
     label: String
 }
 
-struct Node {
+pub struct Node {
     id: String,
     pos: (f32, f32),
     ψ: TypeTerm,
@@ -34,24 +23,7 @@ pub struct MorphinstVizPane {
 
     subnames: Vec<String>,
 }
-/*
-impl EdgeLabel {
-    fn svgtext(&self) -> String {
-        match self {
-            EdgeLabel::Prim { morphname } => morphname.clone(),
-            EdgeLabel::Complex { name, opening, nodes } => {
-                let mut svg = String::new();
 
-                svg.push_str(r##"<g class="" >"##);
-
-                svg.push_str(r##"</g>"##);
-
-                svg
-            },
-        }
-    }
-}
-*/
 impl MorphinstVizPane {
     pub fn new( name: String, inst: MorphismInstance<LdmcPrimMorph>) -> Self {
         MorphinstVizPane { name, inst, svg: None, subnames: vec![ ] }
@@ -74,7 +46,7 @@ impl MorphinstVizPane {
 
         svg.push_str(&format!(r##"
             <g id="mod-{}" class="draggable" transform="translate({}, {})">
-                <circle r="300" class="module-bg-{}" filter="url(#blur)" />
+                <rect x="-200" y="-200"fi width="2000" height="600" class="module-bg-{}" />
 
                 <!-- Module Label -->
                 <text
@@ -91,7 +63,7 @@ impl MorphinstVizPane {
 
         for e in edges.iter() {
             svg.push_str(&format!(r##"
-                <line class="arrow" data-source="{}" data-target="{}" />
+                <line class="arrow arrow2" data-source="{}" data-target="{}" />
 
                 <g class="edge-label" data-source="{}" data-target="{}">
                     {}
@@ -100,7 +72,7 @@ impl MorphinstVizPane {
         }
 
         for n in nodes.iter() {
-            svg.push_str(&format!(r##"<g id="{}" class="draggable type-node" transform="translate({},{})" width=200 height=100 fill=#111>"##,
+            svg.push_str(&format!(r##"<g id="{}" class="draggable type-node" transform="translate({},{})" width=200 height=100 >"##,
                 n.id, n.pos.0 - layout.i as f32*600.0 / 2.0, n.pos.1 + 20.0
             ));
 
@@ -126,6 +98,19 @@ impl MorphinstVizPane {
         let mut svg = String::new();
         svg.push_str(&format!(r##"
             <svg id="{}">
+            <defs>
+                <marker
+                    id="arrowhead2"
+                    markerWidth="10"
+                    markerHeight="7"
+                    refX="10"
+                    refY="3.5"
+                    orient="auto"
+                    markerUnits="strokeWidth"
+                >
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
+                </marker>
+            </defs>
             "##, self.id()));
 
         svg.push_str(r##"<g id="canvasGroup" transform="translate(400,200) scale(1)">"##);
@@ -148,7 +133,7 @@ impl Layout {
     pub fn new(nameprefix: String) -> Self {
         Layout {
             i: 0,
-            pos: (200.0, 400.0),
+            pos: (200.0, 0.0),
             nameprefix
         }
     }
@@ -160,7 +145,7 @@ impl Layout {
             id: format!("type-{}-{}", self.nameprefix, self.i),
             pos: (
                 self.pos.0,
-                self.pos.1 + if self.i % 2 == 0 { -200.0 } else { 200.0 }
+                self.pos.1 + if self.i % 2 == 0 { 200.0 } else { -200.0 }
             ),
             ψ, τ
         });
@@ -225,11 +210,38 @@ impl Layout {
                 let height = member_morph.len();
                 let mut map_group_svg = String::new();
 
-                map_group_svg.push_str(&format!(r##"<g class="draggable map-group" transform="translate({},{})">"##, self.pos.0, self.pos.1 ));
+                map_group_svg.push_str(&format!(r##"<g class="map-group" transform="translate({},{})">"##, self.pos.0, self.pos.1 ));
+
+{
+                let height = height as f32 * 700.0;
+                map_group_svg.push_str(&format!(r##"
+                      <rect class="struct-bg" x="-800" y="{}" width="2000" height="{}" />
+                      <path d="M0,-50 C0,{} -50,{} 50,{}
+                               M0,-50 C0,0 -100,-25 -100,0
+                               M0,50 C0,0 -100,25 -100,0
+                               M0,50 C0,{} -50,{} 50,{}"
+                            fill="none" stroke-width="18" transform="translate(-800,0)"/>
+
+
+                    "##,
+
+                    -height/2. -30.,
+                    height  +60.,
+
+                    -height/4.,
+                    -height/2. -30.,
+                    -height/2. -15.,
+
+                    height/4.,
+                    height/2. - 30.,
+                    height/2. - 15.,
+
+                ));
+}
 
                 for (i,m) in member_morph.iter().enumerate() {
                     let mut pane = MorphinstVizPane::new( m.0.clone(), m.1.clone() );
-                    pane.build_module_group(&mut map_group_svg, dict, (-1000.0, i as f32 * 800.0) );
+                    pane.build_module_group(&mut map_group_svg, dict, (-500.0, 300.+ (i as f32 - member_morph.len() as f32/2.0) * 700.0) );
                     subnames.append(&mut pane.get_subnames());
                     subnames.push(m.0.clone());
                 }

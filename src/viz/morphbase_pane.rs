@@ -103,9 +103,6 @@ impl MorphbaseVisualizationPane {
                     >
                         <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
                     </marker>
-                    <filter id="blur">
-                        <feGaussianBlur stdDeviation="50" />
-                    </filter>
                 </defs>
 
             "##, self.id()));
@@ -128,7 +125,7 @@ impl MorphbaseVisualizationPane {
         for (modname, modpos) in self.layout.modules.iter_mut() {
             svg.push_str(&format!(r##"
                 <g id="mod-{}" class="draggable" transform="translate({}, {})">
-                    <circle r="300" class="module-bg-{}" filter="url(#blur)" />
+                    <circle r="300" class="module-bg-{}" />
 
                     <!-- Module Label -->
                     <text
