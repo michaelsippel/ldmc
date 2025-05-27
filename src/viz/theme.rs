@@ -163,7 +163,7 @@ impl Visualization {
                 transition: none !important;
             }
             .edge-label {
-                font-size: 10px;
+                font-size: 32px;
                 fill: darkblue;
                 pointer-events: none;
             }
@@ -180,22 +180,29 @@ impl Visualization {
                 pointer-events: none;
             }
 
+            .morph-edge-label {
+                font-size: 32px;
+                font-family: monospace;
+                fill: darkblue;
+                pointer-events: none;
+            }
+
             /* Types */
             .morph-name {
                 font-family: monospace;
-                font-size: 18px;
+                font-size: 32px;
             }
             .infix, .bracket {
                 fill: #754000;
-                font-size: 20px;
+                font-size: 42px;
             }
             .type {
                 fill: cadetblue;
-                font-size: 14px;
+                font-size: 18px;
             }
             .typevar {
                 fill: #9cdcfe;
-                font-size: 14px;
+                font-size: 18px;
                 font-style: smallcaps;
                 fill: #bbb;
             }
@@ -205,8 +212,17 @@ impl Visualization {
                 font-family: monospace;
             }
 
+
+            .type-box {
+                stroke: #777;
+            }
+
             .type-node .type {
                 font-size: 32px;
+            }
+            .type-node .typevar {
+                font-size: 32px;
+                font-family: monospace;
             }
             .type-node .infix,
             .type-node .bracket {

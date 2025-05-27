@@ -140,7 +140,7 @@ impl Visualization {
                 // --- Update Edges and Labels ---
                 function updateAllEdges() {
                   const edges = document.querySelectorAll('line.arrow');
-                  const labels = document.querySelectorAll('text.edge-label');
+                  const labels = document.querySelectorAll('.edge-label');
 
                   edges.forEach(line => {
                     const sourceId = line.getAttribute('data-source');
@@ -158,10 +158,10 @@ impl Visualization {
                     const offsetX = 200;
                     const offsetY = 60;
 
-                    const x1 = sourceParentPos.x + sourcePos.x + 390;
-                    const y1 = sourceParentPos.y + sourcePos.y + 80;
-                    const x2 = targetParentPos.x + targetPos.x + 10;
-                    const y2 = targetParentPos.y + targetPos.y + 50;
+                    const x1 = sourcePos.x + 390;
+                    const y1 = sourcePos.y + 80;
+                    const x2 = targetParentPos.x + targetPos.x + 10 - sourceParentPos.x;
+                    const y2 = targetParentPos.y + targetPos.y + 50 - sourceParentPos.y;
 
                     // Set edge line position
                     line.setAttribute('x1', x1);
@@ -174,8 +174,7 @@ impl Visualization {
                     if (label) {
                       const midX = (x1 + x2) / 2;
                       const midY = (y1 + y2) / 2;
-                      label.setAttribute('x', midX);
-                      label.setAttribute('y', midY);
+                      label.setAttribute('transform', `translate(${midX}, ${midY})`);
                     }
                   });
                 }
@@ -432,15 +431,6 @@ impl Visualization {
                     URL.revokeObjectURL(url);
                 });
 
-
-                // -- Pane Selector --
-                document.getElementById('paneSelector').addEventListener('change', function() {
-                  const panes = document.querySelectorAll('svg');
-                  panes.forEach(pane => pane.style.display = 'none');
-                  currentPane = document.getElementById(this.value);
-                  if (currentPane) currentPane.style.display = 'block';
-                });
-
                 // -- Theme --
                 const themeCheckbox = document.getElementById('themeCheckbox');
                 function setTheme(mode) {
@@ -462,6 +452,34 @@ impl Visualization {
                 themeCheckbox.addEventListener('change', () => {
                   setTheme(themeCheckbox.checked ? 'dark' : 'light');
                 });
+
+
+
+
+                // -- Pane Selector --
+                function setPane(paneid) {
+                    // deactivate all
+                    const panes = document.querySelectorAll('svg');
+                    panes.forEach(pane => pane.style.display = 'none');
+
+                    // activate current
+                    currentPane = document.getElementById(paneid);
+                    if (currentPane) currentPane.style.display = 'block';
+
+                    localStorage.setItem('current-pane', paneid);
+                }
+
+                document.getElementById('paneSelector').value = 'morphism-base';
+                document.getElementById('paneSelector').addEventListener('change', function() {
+                    setPane(this.value);
+                });
+
+                // Load saved pane selection
+                const savedPaneId = localStorage.getItem('current-pane');
+                if( savedPaneId ) {
+                   // selector.value = savedPaneId;
+                    //setPane(savedPaneId);
+                }
 "##);
 
         for pane in self.panes.iter() {

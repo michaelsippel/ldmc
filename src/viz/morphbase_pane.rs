@@ -73,9 +73,12 @@ impl MorphbaseVisualizationPane {
                     edges.push((
                         n1.morph.symbol.clone(),
                         n2.morph.symbol.clone(),
+                        "".into()
+                        /*
                         format!(r##"
                             &leq;
                         "##)
+                        */
                     ));
                 }
             }
@@ -100,11 +103,9 @@ impl MorphbaseVisualizationPane {
                     >
                         <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
                     </marker>
-                    <defs>
-                        <filter id="blur">
-                            <feGaussianBlur stdDeviation="50" />
-                        </filter>
-                    </defs>
+                    <filter id="blur">
+                        <feGaussianBlur stdDeviation="50" />
+                    </filter>
                 </defs>
 
             "##, self.id()));

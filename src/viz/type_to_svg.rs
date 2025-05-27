@@ -82,7 +82,7 @@ pub fn unparse_type_to_svg(
                         <tspan class="typevar">{}</tspan>
                         <tspan class="infix">:</tspan>
                         {}
-                        <tspan class="">;</tspan>
+                        <tspan class="infix">;</tspan>
                     "##,
                     m.symbol,
                     unparse_type_to_svg(dict, &m.ty)
