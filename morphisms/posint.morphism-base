@@ -7,7 +7,7 @@ morph_nat_as_u64_to_pos ()
     ~ native.UInt64
 -->   ℕ
     ~ <PosInt 0 LittleEndian>
-    ~ <Seq~<LengthPrefix native.UInt64> <Digit 0>~native.UInt64>
+    ~ <Seq~<LengthPrefix native.UInt64> <Digit 0> ~ℕ~ native.UInt64>
 ```
     dst->len = 1;
     dst->items[0] = *src;
@@ -16,7 +16,7 @@ morph_nat_as_u64_to_pos ()
 morph_nat_as_pos_to_u64 (Endianness:Type)
       ℕ
     ~ <PosInt 0 Endianness>
-    ~ <Seq~<LengthPrefix native.UInt64> <Digit 0>~native.UInt64>
+    ~ <Seq~<LengthPrefix native.UInt64> <Digit 0> ~ℕ~ native.UInt64>
 -->   ℕ
     ~ native.UInt64
 ```
@@ -26,10 +26,11 @@ morph_nat_as_pos_to_u64 (Endianness:Type)
 morph_posint_radix_le (SrcRadix:ℤ, DstRadix:ℤ)
       ℕ
     ~ <PosInt SrcRadix LittleEndian>
-    ~ <Seq~<LengthPrefix native.UInt64> <Digit SrcRadix>~native.UInt64>
--->   ℕ
+    ~ <Seq~<LengthPrefix native.UInt64> <Digit SrcRadix> ~ℕ~ native.UInt64>
+-->
+       ℕ
     ~ <PosInt DstRadix LittleEndian>
-    ~ <Seq~<LenghtPrefix native.UInt64> <Digit DstRadix>~native.UInt64>
+    ~ <Seq~<LenghtPrefix native.UInt64> <Digit DstRadix> ~ℕ~ native.UInt64>
 ```
     uint64_t value = 0;
 
@@ -55,10 +56,10 @@ morph_posint_radix_le (SrcRadix:ℤ, DstRadix:ℤ)
 morph_posint_radix_be (SrcRadix:ℤ, DstRadix:ℤ)
       ℕ
     ~ <PosInt SrcRadix BigEndian>
-    ~ <Seq~<LengthPrefix native.UInt64> <Digit SrcRadix>~native.UInt64>
+    ~ <Seq~<LengthPrefix native.UInt64> <Digit SrcRadix> ~ℕ~ native.UInt64>
 -->   ℕ
     ~ <PosInt DstRadix BigEndian>
-    ~ <Seq~<LengthPrefix native.UInt64> <Digit DstRadix>~native.UInt64>
+    ~ <Seq~<LengthPrefix native.UInt64> <Digit DstRadix> ~ℕ~ native.UInt64>
 ```
     uint64_t value = 0;
 
@@ -92,10 +93,10 @@ morph_posint_radix_be (SrcRadix:ℤ, DstRadix:ℤ)
 morph_posint_endianness (Radix:ℤ)
       ℕ
     ~ <PosInt Radix LittleEndian>
-    ~ <Seq~<LengthPrefix native.UInt64> <Digit Radix> ~ native.UInt64>
+    ~ <Seq~<LengthPrefix native.UInt64> <Digit Radix> ~ℕ~ native.UInt64>
 -->   ℕ
     ~ <PosInt Radix BigEndian>
-    ~ <Seq~<LengthPrefix native.UInt64> <Digit Radix> ~ native.UInt64>
+    ~ <Seq~<LengthPrefix native.UInt64> <Digit Radix> ~ℕ~ native.UInt64>
 ```
     return length_prefix_nativeUInt64_array_nativeUInt64_reverse( src, dst );
 ```
@@ -103,10 +104,32 @@ morph_posint_endianness (Radix:ℤ)
 morph_posint_endianness (Radix:ℤ)
       ℕ
     ~ <PosInt Radix BigEndian>
-    ~ <Seq~<LengthPrefix native.UInt64> <Digit Radix> ~ native.UInt64>
+    ~ <Seq~<LengthPrefix native.UInt64> <Digit Radix> ~ℕ~ native.UInt64>
 -->   ℕ
     ~ <PosInt Radix LittleEndian>
-    ~ <Seq~<LengthPrefix native.UInt64> <Digit Radix> ~ native.UInt64>
+    ~ <Seq~<LengthPrefix native.UInt64> <Digit Radix> ~ℕ~ native.UInt64>
 ```
-    return length_prefix_nativeUInt64_array_nativeUInt64_reverse( src, dst );
+    return length_prefix_nativeUInt64_array_nativeUInt64_reverse( (void*)src, (void*)dst );
+```
+
+morph_posint_uint32_endianness_be_to_le ()
+      ℕ
+    ~ <PosInt 255 BigEndian>
+    ~ < Seq~<StaticLength 8> <Digit 255> ~ℕ~ native.UInt8 >
+-->   ℕ
+    ~ <PosInt 255 LittleEndian>
+    ~ <Seq~<StaticLength 8> <Digit 255> ~ℕ~ native.UInt8 >
+```
+    *dst = __builtin_bswap32(*src);
+```
+
+morph_posint_uint32_endianness_le_to_be ()
+      ℕ
+    ~ <PosInt 255 LittleEndian>
+    ~ < Seq~<StaticLength 8> <Digit 255> ~ℕ~ native.UInt8 >
+-->   ℕ
+    ~ <PosInt 255 BigEndian>
+    ~ <Seq~<StaticLength 8> <Digit 255> ~ℕ~ native.UInt8 >
+```
+    *dst = __builtin_bswap32(*src);
 ```

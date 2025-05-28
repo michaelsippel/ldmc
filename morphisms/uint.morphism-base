@@ -15,3 +15,28 @@ morph_nat_as_u32_to_u64 ()
       ℕ ~ native.UInt32
 -->   ℕ ~ native.UInt64
 ```*dst = *src;```
+
+
+morph_nat_as_u64_to_u16 ()
+      ℕ ~ native.UInt64
+-->   ℕ ~ native.UInt16
+```
+    if( *src > 65535 ) {
+        fprintf(stderr, "error: value out of range for native.UInt16");
+        return -1;
+    }
+    *dst = *src;
+```
+
+morph_nat_as_uint64_to_uint8
+      ℕ ~ native.UInt64
+-->   ℕ ~ native.UInt8
+```
+    if ( *src < 256 ) {
+        *dst = *src;
+    }
+    else {
+        fprintf(stderr, "value %u is out of rage for UInt8\n", *dst);
+        return -1;
+    }
+```
