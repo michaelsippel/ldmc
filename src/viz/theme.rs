@@ -46,9 +46,9 @@ fn generate_css_theme(identifiers: &Vec<String>) -> String {
                 pointer-events: none;
             }}
             #mod-{} rect.struct-bg {{
-                opacity: 0.98;
+                opacity: 0.5;
                 fill: {};
-                filter: blur(300px) grayscale(85%);
+                filter: brightness(85%) saturate(20%) blur(150px);
             }}
             body.dark text.module-{} {{
                 stroke: #ddd;
@@ -59,7 +59,7 @@ fn generate_css_theme(identifiers: &Vec<String>) -> String {
             .module-bg-{} {{
                 fill: {};
                 opacity: 0.2;
-                filter: blur(50px) grayscale(10%);
+                filter: saturate(10%) blur(50px);
             }}
         "##, ident, color, ident, color, ident, color, ident, color, ident, color, ident, ident, ident, color));
     }

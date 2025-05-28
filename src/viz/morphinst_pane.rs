@@ -1,3 +1,5 @@
+use std::ops::Deref;
+
 use laddertypes::{unparser::*, Morphism, MorphismInstance, TypeDict, TypeTerm};
 
 use crate::morphism::LdmcPrimMorph;
@@ -17,7 +19,7 @@ pub struct Node {
 }
 
 pub struct MorphinstVizPane {
-    name: String,
+    name: String,//todo: displayname + ID
     inst: MorphismInstance<LdmcPrimMorph>,
     svg: Option< String >,
 
@@ -46,7 +48,7 @@ impl MorphinstVizPane {
 
         svg.push_str(&format!(r##"
             <g id="mod-{}" class="draggable" transform="translate({}, {})">
-                <rect x="-200" y="-200"fi width="2000" height="600" class="module-bg-{}" />
+                <rect x="-200" y="-200" width="2000" height="600" class="module-bg-{}" />
 
                 <!-- Module Label -->
                 <text
@@ -204,7 +206,51 @@ impl Layout {
                 }
             },
             MorphismInstance::MapSeq { ψ, seq_repr, item_morph } => {
-                todo!()
+                let mut map_group_svg = String::new();
+                let name = format!("{}-SeqItem", self.nameprefix);
+                map_group_svg.push_str(&format!(r##"<g class="map-group" transform="translate({},{})">"##, self.pos.0, self.pos.1 ));
+
+{
+                let height = 700.0;
+                map_group_svg.push_str(&format!(r##"
+                      <rect class="struct-bg" x="-800" y="{}" width="2000" height="{}" />
+                      <path d="M0,0 C0,{} -50,{} 50,{}
+                               M0,0 C0,{} -50,{} 50,{}"
+                            fill="none" stroke-width="18" transform="translate(-800,0)"/>
+
+
+                    "##,
+
+                    -height/2.,
+                    height,
+
+                    -height/4.,
+                    -height/2.,
+                    -height/2.,
+
+                    height/4.,
+                    height/2.,
+                    height/2.,
+                ));
+}
+
+
+                    let mut pane = MorphinstVizPane::new( name.clone(), item_morph.deref().clone() );
+                    pane.build_module_group(&mut map_group_svg, dict, (-500.0, 0.0) );
+                    subnames.append(&mut pane.get_subnames());
+                    subnames.push(name);
+
+                map_group_svg.push_str(r##"</g>"##);
+
+                edges.push(Edge {
+                    src_id: format!("type-{}-{}", &self.nameprefix, self.i),
+                    dst_id: format!("type-{}-{}", &self.nameprefix, self.i+1),
+                    label: map_group_svg
+                });
+
+                self.i += 1;
+                self.pos.0 += 3000.0;
+                self.add_type(nodes, ψ.clone(), inst.get_type().dst_type);
             },
             MorphismInstance::MapStruct { ψ, src_struct_repr, dst_struct_repr, member_morph } => {
                 let height = member_morph.len();
@@ -215,7 +261,7 @@ impl Layout {
 {
                 let height = height as f32 * 700.0;
                 map_group_svg.push_str(&format!(r##"
-                      <rect class="struct-bg" x="-800" y="{}" width="2000" height="{}" />
+                      <!-- <rect class="struct-bg" x="-800" y="{}" width="2000" height="{}" /> -->
                       <path d="M0,-50 C0,{} -50,{} 50,{}
                                M0,-50 C0,0 -100,-25 -100,0
                                M0,50 C0,0 -100,25 -100,0
@@ -240,10 +286,11 @@ impl Layout {
 }
 
                 for (i,m) in member_morph.iter().enumerate() {
-                    let mut pane = MorphinstVizPane::new( m.0.clone(), m.1.clone() );
+                    let name = format!("{}-{}", self.nameprefix, m.0);
+                    let mut pane = MorphinstVizPane::new( name.clone(), m.1.clone() );
                     pane.build_module_group(&mut map_group_svg, dict, (-500.0, 300.+ (i as f32 - member_morph.len() as f32/2.0) * 700.0) );
                     subnames.append(&mut pane.get_subnames());
-                    subnames.push(m.0.clone());
+                    subnames.push(name.clone());
                 }
                 map_group_svg.push_str(r##"</g>"##);
 
