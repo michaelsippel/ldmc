@@ -35,8 +35,7 @@ fn generate_css_theme(identifiers: &Vec<String>) -> String {
                 marker-end: url(#arrowhead);
                 pointer-events: none;
             }}
-            #mod-{} line.arrow2 {{
-                stroke: {};
+            line.arrow2 {{
                 stroke-width: 8;
                 marker-end: url(#arrowhead2);
                 pointer-events: none;
@@ -58,10 +57,10 @@ fn generate_css_theme(identifiers: &Vec<String>) -> String {
             }}
             .module-bg-{} {{
                 fill: {};
-                opacity: 0.2;
+                opacity: 0.4;
                 filter: saturate(10%) blur(50px);
             }}
-        "##, ident, color, ident, color, ident, color, ident, color, ident, color, ident, ident, ident, color));
+        "##,  ident, color, ident, color, ident, color, ident, color, ident, ident, ident, color));
     }
 
     css

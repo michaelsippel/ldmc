@@ -158,10 +158,10 @@ impl Visualization {
                     const offsetX = 200;
                     const offsetY = 60;
 
-                    const x1 = sourcePos.x + 390;
-                    const y1 = sourcePos.y + 80;
-                    const x2 = targetParentPos.x + targetPos.x + 10 - sourceParentPos.x;
-                    const y2 = targetParentPos.y + targetPos.y + 50 - sourceParentPos.y;
+                    const x1 = sourceParentPos.x + sourcePos.x + 390;
+                    const y1 = sourceParentPos.y + sourcePos.y + 80;
+                    const x2 = targetParentPos.x + targetPos.x + 10;
+                    const y2 = targetParentPos.y + targetPos.y + 50;
 
                     // Set edge line position
                     line.setAttribute('x1', x1);
