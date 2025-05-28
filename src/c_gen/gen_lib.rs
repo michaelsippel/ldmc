@@ -33,7 +33,8 @@ pub fn generate_lib(
                     }
 
                     c_source.push_str(
-                        &format!(r#"FUSE( {}, (void const*)bufIn, (void*)bufOut );\n"#,
+                        &format!(r#"FUSE( {}, (void const*)bufIn, (void*)bufOut );
+"#,
                             inst.instantiated_symbol_name(dict, &HashMap::new()))
                     );
 

@@ -162,6 +162,15 @@ impl LdmcCTargetMorph {
         let symbol = encode_morph_type_to_symbol(dict, &ty);
 
         match &morph_inst {
+            MorphismInstance::Id { ψ } => {
+                self.add_required_header_block("#include <string.h>".into());
+                Ok(LdmcPrimMorph {
+                    symbol,
+                    type_args: Vec::new(),
+                    ty: MorphismType { src_type: ψ.clone(), dst_type: ψ.clone() },
+                    c_source: String::from("memcpy(dst, src, sizeof(*src));")
+                })
+            }
             MorphismInstance::Primitive { ψ, σ, morph } => {
                 if let Some(i) = self.header_dependencies.get(&morph.get_type()) {
                     self.active_headers.push(*i);
