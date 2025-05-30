@@ -40,7 +40,7 @@ morph_angle_as_turns_to_radians_float ()
 --> Angle ~ Radians ~ ℝ ~ native.Float32
 ```*dst = *src * PHI;```
 
-morph_angle_as_degrees_to_radians_double ()
+morph_angle_as_turns_to_radians_double ()
     Angle ~ Turns ~ ℝ ~ native.Float64
 --> Angle ~ Radians ~ ℝ ~ native.Float64
 ```*dst = *src * PHI;```
