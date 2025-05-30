@@ -10,7 +10,7 @@ use {
         morphism::LdmcPrimMorph,
         parser::morphism_base_parser,
     }, ariadne::{Color, Label, Report, ReportKind, Source}, clap::Parser, laddertypes::{
-        morphism::MorphismType, BimapTypeDict, Morphism
+        morphism::MorphismType, BimapTypeDict, Context, GraphSearch, Morphism, MorphismGraph
     }, parser::morphism_type_parser, std::{io::Write, path::PathBuf, sync::{Arc, RwLock}}, tiny_ansi::TinyAnsi, walkdir::WalkDir
 };
 
@@ -29,8 +29,8 @@ struct Args {
 
 fn main() {
     let args = Args::parse();
-    let mut type_dict = Arc::new(RwLock::new(BimapTypeDict::new()));
-    let mut morphism_base = laddertypes::morphism_base::MorphismBase::<LdmcPrimMorph>::new();
+    let mut ctx = Context::new();
+    let mut morphism_base = laddertypes::morphism::base::MorphismBase::<LdmcPrimMorph>::new();
 
     // 1. load morphism base
     let mut mb_paths = args.morphism_base;
@@ -71,7 +71,7 @@ fn main() {
         let src = std::fs::read_to_string(mb_path.clone()).expect("failed to read morphism base");
 
         use chumsky::Parser;
-        let result = morphism_base_parser(type_dict.clone()).parse(src.clone());
+        let result = morphism_base_parser(ctx.clone()).parse(src.clone());
         match result {
             Ok((includes, morphisms)) => {
                 eprintln!("[{}] parse ok.", mb_path.to_str().unwrap().bright_yellow());
@@ -104,17 +104,24 @@ fn main() {
         }
     }
 
+
     // 2. Generate Morphisms
     let mut instances = Vec::new();
+    let mut morph_graph = MorphismGraph::new(morphism_base);
     for morph_decl in args.morphisms.iter() {
         use chumsky::Parser;
-        if let Ok((name, src_type, dst_type)) = morphism_type_parser(type_dict.clone()).parse(morph_decl.as_str()) {
-            let ty = MorphismType{ src_type, dst_type };
-            instances.push( (name, morphism_base.get_morphism_instance( &ty ).expect("failed to find morphism")) );
+        if let Ok((name, src_type, dst_type)) = morphism_type_parser(ctx.clone()).parse(morph_decl.as_str()) {
+            let ty = MorphismType{ src_type, dst_type, Γ: vec![], bounds: vec![] };
+            match morph_graph.search(ty) {
+                (Ok(instance), search) => instances.push( (name, instance) ),
+                (Err(err), search) => {
+                    eprintln!("err");
+                }
+            }
         }
     }
 
-    let c_source = crate::c_gen::gen_lib::generate_lib(&mut type_dict, include_blocks, include_dependencies, instances).expect("failed to generate library");
+    let c_source = crate::c_gen::gen_lib::generate_lib(ctx.clone(), include_blocks, include_dependencies, instances).expect("failed to generate library");
     if let Some(out_path) = args.output {
         let mut file = std::fs::File::create(out_path).expect("failed to open output file");
         file.write_all(c_source.as_bytes()).expect("failed to write output file");

@@ -1,6 +1,6 @@
 
 
-use laddertypes::{parser::*, StructMember, TypeTerm, TypeDict, DesugaredTypeTerm};
+use laddertypes::{parser::*, DesugaredTypeTerm, StructMember, TypeDict, TypeID, TypeTerm};
 
 #[derive(Clone, Copy, Debug)]
 pub enum ObjectSize {
@@ -47,14 +47,14 @@ impl std::ops::Mul for ObjectSize {
 
 pub fn get_type_size( dict: &mut impl TypeDict, ty: TypeTerm ) -> ObjectSize {
     match &ty {
-        TypeTerm::TypeID(tyid) => {
-                 if tyid == &dict.get_typeid_creat("native.UInt8") { ObjectSize::Static(1) }
-            else if tyid == &dict.get_typeid_creat("native.UInt16") { ObjectSize::Static(2) }
-            else if tyid == &dict.get_typeid_creat("native.UInt32") { ObjectSize::Static(4) }
-            else if tyid == &dict.get_typeid_creat("native.UInt64") { ObjectSize::Static(8) }
-            else if tyid == &dict.get_typeid_creat("native.Address") { ObjectSize::Static(8) }
-            else if tyid == &dict.get_typeid_creat("native.Float32") { ObjectSize::Static(4) }
-            else if tyid == &dict.get_typeid_creat("native.Float64") { ObjectSize::Static(8) }
+        TypeTerm::Id(tyid) => {
+                 if TypeID::Fun(*tyid) == dict.get_typeid_creat("native.UInt8") { ObjectSize::Static(1) }
+            else if TypeID::Fun(*tyid) == dict.get_typeid_creat("native.UInt16") { ObjectSize::Static(2) }
+            else if TypeID::Fun(*tyid) == dict.get_typeid_creat("native.UInt32") { ObjectSize::Static(4) }
+            else if TypeID::Fun(*tyid) == dict.get_typeid_creat("native.UInt64") { ObjectSize::Static(8) }
+            else if TypeID::Fun(*tyid) == dict.get_typeid_creat("native.Address") { ObjectSize::Static(8) }
+            else if TypeID::Fun(*tyid) == dict.get_typeid_creat("native.Float32") { ObjectSize::Static(4) }
+            else if TypeID::Fun(*tyid) == dict.get_typeid_creat("native.Float64") { ObjectSize::Static(8) }
             else {
                 ObjectSize::Unknown
             }
@@ -79,7 +79,7 @@ pub fn get_type_size( dict: &mut impl TypeDict, ty: TypeTerm ) -> ObjectSize {
                     &seq_repr.clone(),
                     &dict.parse("<StaticLength Length>").expect("")
                 ) {
-                    if let Some(TypeTerm::Num(len)) = σ.get(&dict.get_typeid(&"Length".into()).expect("")) {
+                    if let Some(TypeTerm::Num(len)) = σ.get(&dict.get_varid("Length").expect("")) {
                         ObjectSize::Static(*len as u64) * get_type_size(dict, items.first().unwrap().clone())
                     } else {
                         ObjectSize::Unknown

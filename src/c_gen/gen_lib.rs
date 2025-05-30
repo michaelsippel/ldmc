@@ -1,9 +1,11 @@
 use {
-    super::types::get_c_repr_arg_type, crate::{c_gen::LdmcCTargetMorph, LdmcPrimMorph}, laddertypes::{morphism::MorphismInstance, parser::*, MorphismType, TypeDict}, std::collections::HashMap
+    super::types::get_c_repr_arg_type, crate::{c_gen::LdmcCTargetMorph, LdmcPrimMorph},
+    laddertypes::{morphism::MorphismInstance, parser::*, Context, MorphismType, TypeDict},
+    std::{collections::HashMap, sync::{Arc, RwLock}}
 };
 
 pub fn generate_lib(
-    dict: &mut impl TypeDict,
+    mut ctx: Arc<RwLock<Context>>,
     include_blocks: Vec< String >,
     include_dependencies: HashMap< MorphismType, usize >,
     morphisms: Vec< (String, MorphismInstance<LdmcPrimMorph>) >
@@ -12,7 +14,7 @@ pub fn generate_lib(
     let mut wrappers = String::new();
 
     for (name, morph) in morphisms {
-        match target.add_instantiation(dict, morph) {
+        match target.add_instantiation(ctx.clone(), morph) {
             Ok(inst) => {
                 if name == "main" {
                     let mut c_source = String::new();
@@ -25,7 +27,7 @@ pub fn generate_lib(
 
                     if let Ok(_) = laddertypes::subtype_unify(
                         &inst.ty.src_type,
-                        &dict.parse("<Seq~<ValueTerminated '\\n'> Char~Ascii~native.UInt8>").expect("")
+                        &ctx.parse("<Seq~<ValueTerminated '\\n'> Char~Ascii~native.UInt8>").expect("")
                     ) {
                         c_source.push_str("scanf(\"%s\", bufIn);\n");
                     } else {
@@ -35,12 +37,12 @@ pub fn generate_lib(
                     c_source.push_str(
                         &format!(r#"FUSE( {}, (void const*)bufIn, (void*)bufOut );
 "#,
-                            inst.instantiated_symbol_name(dict, &HashMap::new()))
+                            inst.instantiated_symbol_name(&ctx, &HashMap::new()))
                     );
 
                     if let Ok(ψ) = laddertypes::subtype_unify(
                         &inst.ty.dst_type,
-                        &dict.parse("<Seq~<ValueTerminated 0> native.UInt8>").expect("")
+                        &ctx.parse("<Seq~<ValueTerminated 0> native.UInt8>").expect("")
                     ) {
                         c_source.push_str("printf(\"%s\\n\", bufOut);\n");
                     } else {
@@ -51,8 +53,8 @@ pub fn generate_lib(
                 }");
                     wrappers.push_str(&c_source);
                 } else {
-                    target.add_type(dict, inst.ty.src_type.clone());
-                    target.add_type(dict, inst.ty.dst_type.clone());
+                    target.add_type(ctx.clone(), inst.ty.src_type.clone());
+                    target.add_type(ctx.clone(), inst.ty.dst_type.clone());
 
                     wrappers.push_str(&format!("
                         int {} (
@@ -62,9 +64,9 @@ pub fn generate_lib(
                             return {}( (void*)src, (void*)dst );
                         }}
                     ", name,
-                        get_c_repr_arg_type(dict, &inst.ty.src_type),
-                        get_c_repr_arg_type(dict, &inst.ty.dst_type),
-                        inst.instantiated_symbol_name(dict, &HashMap::new())
+                        get_c_repr_arg_type(ctx.clone(), &inst.ty.src_type),
+                        get_c_repr_arg_type(ctx.clone(), &inst.ty.dst_type),
+                        inst.instantiated_symbol_name(&ctx, &HashMap::new())
                     ));
                 }
             }
@@ -75,7 +77,7 @@ pub fn generate_lib(
         }
     }
 
-    let mut c_source = target.into_c_source(dict);
+    let mut c_source = target.into_c_source(ctx);
     c_source.push_str(&wrappers);
 
     Ok(c_source)

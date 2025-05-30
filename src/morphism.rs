@@ -4,7 +4,7 @@ use laddertypes::morphism::{Morphism, MorphismType};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LdmcPrimMorph {
     pub symbol: String,
-    pub type_args: Vec<(laddertypes::TypeID, String)>,
+    pub type_args: Vec<(u64, String)>,
     pub ty: MorphismType,
     pub c_source: String
 }

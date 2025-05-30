@@ -1,11 +1,12 @@
 use {
     crate::morphism::LdmcPrimMorph, chumsky::{
         prelude::*, text::*
-    }, laddertypes::{TypeTerm, morphism::MorphismType, parser::*, BimapTypeDict, TypeDict}, std::sync::{Arc, RwLock}
+    }, laddertypes::{morphism::MorphismType, parser::*, BimapTypeDict, Context, LayeredContext, TypeDict, TypeKind, TypeTerm}, std::sync::{Arc, RwLock}
 };
 
 /* morphism-base text format:
- *     NAME '(' [TYPE-ARG-NAME ':' KIND]  ')'
+ *     NAME '(' [TYPE-ARG-NAME ':' Kind]  ')'
+ *     where
  *           SRC-TYPE
  *     '-->' DST-TYPE
  *     ```
@@ -13,7 +14,7 @@ use {
  *     ```
  */
 pub fn morphism_base_parser(
-    type_dict: Arc<RwLock< BimapTypeDict >>
+    root_ctx: Arc<RwLock< Context >>
 ) -> impl Parser<char, (String, Vec<LdmcPrimMorph>), Error = Simple<char>> {
 
     just("```")
@@ -51,21 +52,22 @@ pub fn morphism_base_parser(
     .map(
         move |((((symbol, type_args), (src_type, _)), (dst_type, _)), (c_source, _))| {
             let c_source = c_source.iter().collect();
-            let mut type_dict = type_dict.write().unwrap();
+            let mut ctx = root_ctx.scope();
             let type_args : Vec<_> = type_args.into_iter().map(|(v,k)| (v,k.into_iter().collect())).collect();
             let mut ty_args = Vec::new();
-            for (var, kind) in type_args.into_iter() {
-                let var_id = type_dict.add_varname(var.clone());
-                ty_args.push((var_id, kind));
+            for (var, bound) in type_args.into_iter() {
+                let var_id = ctx.add_variable(var.as_str(), TypeKind::Type);
+                ty_args.push((var_id, bound));
             }
 
-            let src_type = type_dict.parse(&src_type.iter().collect::<String>()).expect("couldnt parse src type");
-            let dst_type = type_dict.parse(&dst_type.iter().collect::<String>()).expect("couldnt parse dst type");
+            let src_type = ctx.parse(&src_type.iter().collect::<String>()).expect("couldnt parse src type");
+            let dst_type = ctx.parse(&dst_type.iter().collect::<String>()).expect("couldnt parse dst type");
 
             LdmcPrimMorph {
                 symbol,
                 type_args: ty_args,
                 ty: MorphismType{
+                    bounds: Vec::new(),
                     src_type,
                     dst_type
                 },
@@ -78,7 +80,7 @@ pub fn morphism_base_parser(
 }
 
 pub fn morphism_type_parser(
-    mut type_dict: Arc<RwLock< BimapTypeDict >>
+    ctx: Arc<RwLock< Context >>
 ) -> impl Parser<char, (String, TypeTerm, TypeTerm), Error = Simple<char>> {
     ident()
         .padded()
@@ -88,12 +90,12 @@ pub fn morphism_type_parser(
         )
         .then(take_until(end()))
         .map({
-            let type_dict = type_dict.clone();
+            let ctx = ctx.clone();
             move |((name, src_type), dst_type)| {
                 (
                     name.0,
-                    type_dict.clone().parse(&src_type.0.iter().collect::<String>()).expect("parse type"),
-                    type_dict.clone().parse(&dst_type.0.iter().collect::<String>()).expect("parse type")
+                    ctx.clone().parse(&src_type.0.iter().collect::<String>()).expect("parse type"),
+                    ctx.clone().parse(&dst_type.0.iter().collect::<String>()).expect("parse type")
                 )
             }
         })

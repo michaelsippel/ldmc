@@ -9,57 +9,51 @@ use {
         },
         morphism::LdmcPrimMorph
     },
-    laddertypes::{TypeDict, Substitution},
+    laddertypes::{Context, HashMapSubst, Substitution, TypeDict},
+    std::sync::{Arc, RwLock},
 };
 
 impl LdmcPrimMorph {
-    pub fn instantiated_symbol_name(&self, dict: &mut impl TypeDict, σ: &impl Substitution) -> String {
+    pub fn instantiated_symbol_name(&self, ctx: &Arc<RwLock<Context>>, σ: &impl Substitution) -> String {
         let mut s = self.symbol.clone();
-        for (k_id,v) in self.type_args.iter() {
-            if let Some(val_trm) = σ.get(k_id) {
-                if let laddertypes::TypeID::Var(var_id) = k_id {
-
+        for (var_id,v) in self.type_args.iter() {
+            if let Ok(val_trm) = σ.get(*var_id) {
                     //if self.get_type().strip_halo().src_type.contains_var(*var_id) ||
                     //self.get_type().strip_halo().dst_type.contains_var(*var_id) {
-
-                        let name = dict.get_varname(*var_id).unwrap();
-                        let val_str = get_c_repr_type(dict, &val_trm);
+                        let name = ctx.get_varname(*var_id).unwrap();
+                        let val_str = get_c_repr_type(ctx, &val_trm);
                         s.push_str(&format!("_{}_{}", name, val_str));
-
                     //}
-                }
             } else {
-                if let laddertypes::TypeID::Var(var_id) = k_id {
-                    let k = dict.get_varname(*var_id).unwrap();
-                    s.push_str(&format!("_{:?}_MISSING", k));
-                    eprintln!("INCOMPLETE MORPHISM INSTANTIATION, missing type parameter {} ({})", k, var_id);
-                }
+                let k = ctx.get_varname(*var_id).unwrap();
+                s.push_str(&format!("_{:?}_MISSING", k));
+                eprintln!("INCOMPLETE MORPHISM INSTANTIATION, missing type parameter {} ({})", k, var_id);
             }
         }
         s
     }
 
-    pub fn expected_c_type_signature(&self, dict: &mut impl TypeDict,
-        σ: &std::collections::HashMap<laddertypes::TypeID, laddertypes::TypeTerm>
+    pub fn expected_c_type_signature(&self, ctx: Arc<RwLock<Context>>,
+        σ: &HashMapSubst
     ) -> String {
         format!("int {} ({} const * restrict src, {} * restrict dst);",
-            self.instantiated_symbol_name(dict, σ),
-            get_c_repr_definition(dict, self.ty.src_type.clone(), true).expect("cant get c-repr type for src type"),
-            get_c_repr_definition(dict, self.ty.dst_type.clone(), true).expect("cant get c-repr type for dst type"))
+            self.instantiated_symbol_name(&ctx, σ),
+            get_c_repr_definition(ctx.clone(), self.ty.src_type.clone(), true).expect("cant get c-repr type for src type"),
+            get_c_repr_definition(ctx.clone(), self.ty.dst_type.clone(), true).expect("cant get c-repr type for dst type"))
     }
 
-    pub fn generate_instantiation(&self, dict: &mut impl TypeDict, σ: &impl Substitution) -> Option<String> {
+    pub fn generate_instantiation(&self, mut ctx: Arc<RwLock<Context>>, σ: &impl Substitution) -> Option<String> {
         let mut s = String::new();
-        let symbol = self.instantiated_symbol_name(dict, σ);
+        let symbol = self.instantiated_symbol_name(&ctx, σ);
 
         eprintln!("generate instantiation:");
         let ty = self.ty.clone();
-        eprintln!("full type: {}   ---->    {}", ty.src_type.pretty(dict, 0),  ty.dst_type.pretty(dict,0));
-        let ty = ty.strip_halo().apply_subst(σ);
-        eprintln!("stripped type:  {}   ---->    {}", ty.src_type.pretty(dict, 0),  ty.dst_type.pretty(dict,0));
+        eprintln!("full type: {}   ---->    {}", ty.src_type.pretty(&mut ctx, 0),  ty.dst_type.pretty(&mut ctx,0));
+        let ty = ty.strip_common_rungs().apply_subst(σ);
+        eprintln!("stripped type:  {}   ---->    {}", ty.src_type.pretty(&mut ctx, 0),  ty.dst_type.pretty(&mut ctx,0));
 
-        let src_c_symbol = get_c_repr_arg_type(dict, &ty.src_type);
-        let dst_c_symbol = get_c_repr_arg_type(dict, &ty.dst_type);
+        let src_c_symbol = get_c_repr_arg_type(ctx.clone(), &ty.src_type);
+        let dst_c_symbol = get_c_repr_arg_type(ctx.clone(), &ty.dst_type);
 
         s.push_str(&format!(r#"
 int {} ( {} const * restrict src, {} * restrict dst ) {{
