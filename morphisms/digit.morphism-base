@@ -1,11 +1,10 @@
 ```
-#include <stdio.h>
 ```
 
-morph_digit_as_char_to_uint8 (Radix:ℤ)
+morph digit_as_char_to_uint8 : ∀Radix:ℕ
       <Digit Radix> ~ Char ~ Ascii ~ native.UInt8
--->   <Digit Radix> ~ ℕ ~ native.UInt8
-```
+-->   <Digit Radix> ~ <ℤ_ Radix> ~ native.UInt8
+= ```
     if( *src >= '0' && *src <= '9' )
         *dst = *src - '0';
     else if( *src >= 'a' && *src <= 'f')
@@ -23,12 +22,13 @@ morph_digit_as_char_to_uint8 (Radix:ℤ)
         fprintf(stderr, "digit %u is out of range for radix %u\n", *dst, Radix);
         return -1;
     }
-```
+```;
 
-morph_digit_as_uint8_to_char (Radix:ℤ_16)
-      <Digit Radix> ~ native.UInt8
+
+morph digit_as_uint8_to_char : ∀Radix:ℕ
+      <Digit Radix> ~ <ℤ_ Radix> ~ native.UInt8
 -->   <Digit Radix> ~ Char ~ Ascii ~ native.UInt8
-```
+= ```
     if ( *src < 10 )
         *dst = *src + '0';
     else if( *dst < 16 )
@@ -37,18 +37,4 @@ morph_digit_as_uint8_to_char (Radix:ℤ_16)
         fprintf(stderr, "digit %u is out of rage for char\n", *dst);
         return -1;
     }
-```
-
-morph_digit_as_uint64_to_char (Radix:ℤ_16)
-      <Digit Radix> ~ native.UInt64
--->   <Digit Radix> ~ Char ~ Ascii ~ native.UInt8
-```
-    if ( *src < 10 )
-        *dst = *src + '0';
-    else if( *dst < 16 )
-        *dst = *src - 0xa + 'a';
-    else {
-        fprintf(stderr, "digit %u is out of rage for char\n", *dst);
-        return -1;
-    }
-```
+```;

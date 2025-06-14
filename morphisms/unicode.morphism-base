@@ -2,23 +2,19 @@
 #include <stdio.h>
 ```
 
-morph_string_as_ascii_to_utf8 ()
-     <Seq ~ <ValueTerminated 0>  Char~Ascii~native.UInt8>
--->  <Seq Char~Unicode>
-    ~ UTF-8
-    ~ <Seq~<ValueTerminated 0> native.UInt8>
-```
+morph string_as_ascii_to_utf8 :
+     [~<ValueTerminated 0>  Char~Ascii~native.UInt8 ]
+-->  [Char~Unicode] ~ UTF-8 ~ [~<ValueTerminated 0> native.UInt8 ]
+= ```
     while( *src ) { *dst++ = *src++; }
     *dst = 0;
     return 0;
-```
+```;
 
-morph_string_as_utf8_to_ascii ()
-    <Seq Char~Unicode>
-    ~ UTF-8
-    ~ <Seq~<ValueTerminated 0> native.UInt8>
---> <Seq ~ <ValueTerminated 0>  Char~Ascii~native.UInt8>
-```
+morph string_as_utf8_to_ascii :
+    [Char~Unicode] ~ UTF-8 ~ [~<ValueTerminated 0> native.UInt8 ]
+--> [~<ValueTerminated 0>  Char~Ascii~native.UInt8 ]
+= ```
     while( *src ) {
         if( *src < 128 ) {
             *dst++ = *src++;
@@ -28,29 +24,20 @@ morph_string_as_utf8_to_ascii ()
         }
     }
     *dst = 0;
-```
+```;
 
-morph_string_as_ascii_to_utf32 ()
-     <Seq ~ <ValueTerminated 0>  Char~Ascii~native.UInt8>
--->  <Seq Char~Unicode>
-    ~ UTF-32
-    ~ <Seq~<ValueTerminated 0> native.UInt32>
-```
+morph string_as_ascii_to_utf32 :
+     [~<ValueTerminated 0>  Char~Ascii~native.UInt8 ]
+-->  [Char~Unicode] ~ UTF-32 ~ [~<ValueTerminated 0> native.UInt32 ]
+= ```
     while( *src ) { *dst++ = *src++; }
     *dst = 0;
-```
+```;
 
-morph_string_as_utf8_to_utf32 ()
-
-      <Seq Char~Unicode>
-    ~ UTF-8
-    ~ <Seq~<ValueTerminated 0> native.UInt8>
-
--->   <Seq Char~Unicode>
-    ~ UTF-32
-    ~ <Seq~<ValueTerminated 0> native.UInt32>
-
-```
+morph string_as_utf8_to_utf32 :
+      [Char~Unicode] ~ UTF-8 ~ [~<ValueTerminated 0> native.UInt8 ]
+-->   [Char~Unicode] ~ UTF-32 ~ [~<ValueTerminated 0> native.UInt32 ]
+= ```
     bool has_multibyte = false;
     uint32_t val = 0;
     while( *src ) {
@@ -87,4 +74,4 @@ morph_string_as_utf8_to_utf32 ()
         *dst++ = val;
 
     *dst++ = 0;
-```
+```;

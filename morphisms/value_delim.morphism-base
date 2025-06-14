@@ -3,15 +3,15 @@
 #include <stdlib.h>
 ```
 
-morph_valsep_delim (T: Type, SrcDelim: T, DstDelim: T)
-      < Seq <Seq T> >
+morph valsep_delim : ∀T   ∀SrcDelim:T   ∀DstDelim:T
+      [[T]]
     ~ < ValueSep SrcDelim T >
-    ~ < Seq~<LengthPrefix native.UInt64> T >
+    ~ [~<LengthPrefix native.UInt64> T ]
 
--->   < Seq <Seq T> >
+-->   [[T]]
     ~ < ValueSep DstDelim T >
-    ~ < Seq~<LengthPrefix native.UInt64> T >
-```
+    ~ [~<LengthPrefix native.UInt64> T ]
+=```
     PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, clear)( dst );
 
     uint8_t * dst_items = dst->items;
@@ -30,21 +30,20 @@ morph_valsep_delim (T: Type, SrcDelim: T, DstDelim: T)
             PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, push)( dst, src->items[i] );
         }
     }
-```
+```;
 
-
-morph_seqseq_as_valsep_to_lenpfx (T: Type, Delim: T, EscKey: T)
-      < Seq <Seq T> >
+morph seqseq_as_valsep_to_lenpfx : ∀T  ∀Delim:T  ∀EscKey:T
+      [[T]]
     ~ < ValueSep T Delim >
-    ~ < Seq~<LengthPrefix native.UInt64> T >
+    ~ [~<LengthPrefix native.UInt64> T ]
 
---> < Seq~<LengthPrefix native.UInt64>
-        <Seq~<LengthPrefix native.UInt64> T >
-        ~ <RefMut < Seq~<LengthPrefix native.UInt64> T>>
+--> [~<LengthPrefix native.UInt64>
+        [~<LengthPrefix native.UInt64> T ]
+        ~ <RefMut [~<LengthPrefix native.UInt64> T ] >
         ~ native.Address
         ~ native.UInt64
-    >
-```
+    ]
+= ```
     length_prefix_nativeUInt64_array_nativeUInt64_clear( dst );
 
     LENGTH_PREFIX_ARRAY_TYPE( nativeUInt64, T ) * cur_item = NULL;
@@ -67,19 +66,19 @@ morph_seqseq_as_valsep_to_lenpfx (T: Type, Delim: T, EscKey: T)
             cur++;
         }
     }
-```
+```;
 
-morph_seqeq_as_lenpfx_to_valsep (T: Type, Delim: T, EscKey: T)
-    < Seq~<LengthPrefix native.UInt64>
-        <Seq~<LengthPrefix native.UInt64> T >
-        ~ <RefMut < Seq~<LengthPrefix native.UInt64> T>>
+morph seqeq_as_lenpfx_to_valsep : ∀T   ∀Delim:T   ∀EscKey:T
+    [~<LengthPrefix native.UInt64>
+        [~<LengthPrefix native.UInt64> T ]
+        ~ <RefMut [~<LengthPrefix native.UInt64> T ]>
         ~ native.Address
         ~ native.UInt64
-    >
--->   < Seq <Seq T> >
+    ]
+-->   [[T]]
     ~ < ValueSep T Delim >
-    ~ < Seq~<LengthPrefix native.UInt64> T >
-```
+    ~ [~<LengthPrefix native.UInt64> T ]
+= ```
     PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, clear)( dst );
 
     for( uint64_t i = 0; i < src->len; ++i ) {
@@ -93,4 +92,4 @@ morph_seqeq_as_lenpfx_to_valsep (T: Type, Delim: T, EscKey: T)
             PRESCAN_LENGTH_PREFIX_CALL( nativeUInt64, T, push )( Delim );
         }
     }
-```
+```;
