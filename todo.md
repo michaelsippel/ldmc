@@ -1,6 +1,3 @@
-* BUG: cant find morphism when path is trivial, or when
-       *some* members of a struct have trivial morphism
-
 * BUG:  -O3 kills some Morphisms
 
 * BUG: erroneous code generation with Packed struct layout

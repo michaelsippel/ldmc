@@ -1,21 +1,22 @@
 use {
     super::types::get_c_repr_arg_type, crate::{c_gen::LdmcCTargetMorph, LdmcPrimMorph},
-    laddertypes::{morphism::MorphismInstance, parser::*, Context, MorphismType, TypeDict},
+    laddertypes::{morphism::MorphismInstance, parser::*, Context, ContextPtr, LayeredContext, MorphismType, TypeDict},
     std::{collections::HashMap, sync::{Arc, RwLock}}
 };
 
 pub fn generate_lib(
-    mut ctx: Arc<RwLock<Context>>,
+    ctx: &ContextPtr,
     include_blocks: Vec< String >,
     include_dependencies: HashMap< MorphismType, usize >,
     morphisms: Vec< (String, MorphismInstance<LdmcPrimMorph>) >
 ) -> Result<String, ()> {
-    let mut target = LdmcCTargetMorph::new( include_blocks, include_dependencies );
+    let mut Γ0 = ctx.scope();
+    let mut target = LdmcCTargetMorph::new( Γ0.clone(), include_blocks, include_dependencies );
     let mut wrappers = String::new();
 
     for (name, morph) in morphisms {
-        match target.add_instantiation(ctx.clone(), morph) {
-            Ok(inst) => {
+        match target.add_instantiation(&Γ0, morph) {
+            Ok((σs, inst)) => {
                 if name == "main" {
                     let mut c_source = String::new();
                     c_source.push_str(&format!(r#"
@@ -26,8 +27,8 @@ pub fn generate_lib(
                     uint8_t bufOut[4096];"#));
 
                     if let Ok(_) = laddertypes::subtype_unify(
-                        &inst.ty.src_type,
-                        &ctx.parse("<Seq~<ValueTerminated '\\n'> Char~Ascii~native.UInt8>").expect("")
+                        &inst.ty.apply_subst(&σs).src_type,
+                        &Γ0.parse("<Seq~<ValueTerminated '\\n'> Char~Ascii~native.UInt8>").expect("")
                     ) {
                         c_source.push_str("scanf(\"%s\", bufIn);\n");
                     } else {
@@ -37,12 +38,12 @@ pub fn generate_lib(
                     c_source.push_str(
                         &format!(r#"FUSE( {}, (void const*)bufIn, (void*)bufOut );
 "#,
-                            inst.instantiated_symbol_name(&ctx, &HashMap::new()))
-                    );
+                        inst.instantiated_symbol_name(&Γ0, &σs)
+                    ));
 
                     if let Ok(ψ) = laddertypes::subtype_unify(
                         &inst.ty.dst_type,
-                        &ctx.parse("<Seq~<ValueTerminated 0> native.UInt8>").expect("")
+                        &Γ0.parse("<Seq~<ValueTerminated 0> native.UInt8>").expect("")
                     ) {
                         c_source.push_str("printf(\"%s\\n\", bufOut);\n");
                     } else {
@@ -53,8 +54,8 @@ pub fn generate_lib(
                 }");
                     wrappers.push_str(&c_source);
                 } else {
-                    target.add_type(ctx.clone(), inst.ty.src_type.clone());
-                    target.add_type(ctx.clone(), inst.ty.dst_type.clone());
+                    target.add_type(inst.ty.src_type.clone());
+                    target.add_type(inst.ty.dst_type.clone());
 
                     wrappers.push_str(&format!("
                         int {} (
@@ -64,9 +65,9 @@ pub fn generate_lib(
                             return {}( (void*)src, (void*)dst );
                         }}
                     ", name,
-                        get_c_repr_arg_type(ctx.clone(), &inst.ty.src_type),
-                        get_c_repr_arg_type(ctx.clone(), &inst.ty.dst_type),
-                        inst.instantiated_symbol_name(&ctx, &HashMap::new())
+                        get_c_repr_arg_type(inst.Γ.clone(), &inst.ty.src_type),
+                        get_c_repr_arg_type(inst.Γ.clone(), &inst.ty.dst_type),
+                        inst.instantiated_symbol_name(&inst.Γ, &σs)
                     ));
                 }
             }
@@ -77,7 +78,7 @@ pub fn generate_lib(
         }
     }
 
-    let mut c_source = target.into_c_source(ctx);
+    let mut c_source = target.into_c_source();
     c_source.push_str(&wrappers);
 
     Ok(c_source)

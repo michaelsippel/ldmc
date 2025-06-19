@@ -1,7 +1,7 @@
 use {
     crate::morphism::LdmcPrimMorph, chumsky::{
         prelude::*, text::*
-    }, laddertypes::{morphism::MorphismType, parser::*, BimapTypeDict, Context, LayeredContext, TypeDict, TypeKind, TypeTerm}, std::sync::{Arc, RwLock}
+    }, laddertypes::{morphism::MorphismType, parser::*, BimapTypeDict, ContextPtr, LayeredContext, TypeKind, TypeTerm}, std::sync::{Arc, RwLock}
 };
 
 /* morphism-base text format:
@@ -14,7 +14,7 @@ use {
  *     ```
  */
 pub fn morphism_base_parser(
-    root_ctx: Arc<RwLock< Context >>
+    root_ctx: ContextPtr
 ) -> impl Parser<char, (String, Vec<LdmcPrimMorph>), Error = Simple<char>> {
 
     just("```")
@@ -53,11 +53,17 @@ pub fn morphism_base_parser(
         move |((((symbol, type_args), (src_type, _)), (dst_type, _)), (c_source, _))| {
             let c_source = c_source.iter().collect();
             let mut ctx = root_ctx.scope();
-            let type_args : Vec<_> = type_args.into_iter().map(|(v,k)| (v,k.into_iter().collect())).collect();
-            let mut ty_args = Vec::new();
+            let type_args : Vec<_> = type_args.into_iter().map(|(v,k)| (v,k.into_iter().collect::<String>())).collect();
             for (var, bound) in type_args.into_iter() {
-                let var_id = ctx.add_variable(var.as_str(), TypeKind::Type);
-                ty_args.push((var_id, bound));
+                let var_id = ctx.add_variable(var.as_str(),
+                    if bound == "Type" {
+                        TypeKind::Type
+                    } else if bound == "ℕ" {
+                        TypeKind::ValueUInt
+                    } else {
+                        unreachable!()
+                    }
+                );
             }
 
             let src_type = ctx.parse(&src_type.iter().collect::<String>()).expect("couldnt parse src type");
@@ -65,7 +71,7 @@ pub fn morphism_base_parser(
 
             LdmcPrimMorph {
                 symbol,
-                type_args: ty_args,
+                Γ: ctx,
                 ty: MorphismType{
                     bounds: Vec::new(),
                     src_type,
@@ -80,7 +86,7 @@ pub fn morphism_base_parser(
 }
 
 pub fn morphism_type_parser(
-    ctx: Arc<RwLock< Context >>
+    ctx: ContextPtr
 ) -> impl Parser<char, (String, TypeTerm, TypeTerm), Error = Simple<char>> {
     ident()
         .padded()

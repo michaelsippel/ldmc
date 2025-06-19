@@ -1,40 +1,30 @@
 use {
     crate::struct_layout::LayoutType,
     laddertypes::{
-        morphism::MorphismType, parser::*, unparser::*,
-        Context, EnumVariant, LayeredContext, StructMember,
-        TypeDict, TypeID, TypeKind, TypeTerm
+        morphism::MorphismType, parser::*, unparser::*, ContextPtr, EnumVariant, LayeredContext, StructMember, TypeDict, TypeID, TypeKind, TypeTerm
     },
-    std::sync::{Arc, RwLock}
+    std::{ops::Deref}
 };
 
-/*
-*/
-pub fn get_c_repr_kind(kind: String) -> Option<String> {
-    match kind.as_str() {
-        "ℤ" => Some("uint64_t".into()),
-        _ => None
-    }
-}
 
 /* for a given ladder type `t`, get the corresponding C type
  */
-pub fn get_c_repr_definition(mut ctx: Arc<RwLock<Context>>, t: TypeTerm, skip_pointer: bool) -> Option<String> {
+pub fn get_c_repr_definition(mut Γ0: ContextPtr, t: TypeTerm, skip_pointer: bool) -> Option<String> {
     match t {
         TypeTerm::Id(tyid) => {
-            if TypeID::Fun(tyid) == ctx.get_typeid_creat("native.UInt8") {
+            if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.UInt8") {
                 Some("uint8_t".into())
-            } else if TypeID::Fun(tyid) == ctx.get_typeid_creat("native.UInt16") {
+            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.UInt16") {
                 Some("uint16_t".into())
-            } else if TypeID::Fun(tyid) == ctx.get_typeid_creat("native.UInt32") {
+            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.UInt32") {
                 Some("uint32_t".into())
-            } else if TypeID::Fun(tyid) == ctx.get_typeid_creat("native.UInt64") {
+            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.UInt64") {
                 Some("uint64_t".into())
-            } else if TypeID::Fun(tyid) == ctx.get_typeid_creat("native.Address") {
+            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.Address") {
                 Some("void*".into())
-            } else if TypeID::Fun(tyid) == ctx.get_typeid_creat("native.Float32") {
+            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.Float32") {
                 Some("float".into())
-            } else if TypeID::Fun(tyid) == ctx.get_typeid_creat("native.Float64") {
+            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.Float64") {
                 Some("double".into())
             } else {
                 None
@@ -44,9 +34,9 @@ pub fn get_c_repr_definition(mut ctx: Arc<RwLock<Context>>, t: TypeTerm, skip_po
         TypeTerm::Seq{ seq_repr, items } => {
             if let Some(seq_repr) = seq_repr {
                 let item_type = items.first().expect("no item type specified!").clone();
-                let item_c_type : String = get_c_repr_type(&mut ctx, &item_type);
+                let item_c_type : String = get_c_repr_type(&mut Γ0, &item_type);
 
-                let ctx = ctx.scope();
+                let ctx = Γ0.scope();
 
                 ctx.add_variable("Length", TypeKind::ValueUInt);
                 ctx.add_variable("LengthType", TypeKind::Type);
@@ -114,17 +104,22 @@ pub fn get_c_repr_definition(mut ctx: Arc<RwLock<Context>>, t: TypeTerm, skip_po
         TypeTerm::Struct{ struct_repr, members } => {
             let c_struct_attribute =
                 if let Some(sr) = struct_repr {
-                    let sr = sr.desugar(&mut ctx);
-                    match LayoutType::parse(&mut ctx, &sr).expect("layout type") {
-                        LayoutType::Aligned => "",
-                        LayoutType::Packed => "__attribute((packed))__"
+                    if sr.deref() == &TypeTerm::Id(0x59742) {
+                        // native repr., no attributes
+                        ""
+                    } else {
+                        let sr = sr.desugar(&mut Γ0);
+                        match LayoutType::parse(&mut Γ0, &sr).expect("layout type") {
+                            LayoutType::Aligned => "",
+                            LayoutType::Packed => "__attribute((packed))__"
+                        }
                     }
                 } else {""};
 
             let mut c_type = format!("struct {} {{\n", c_struct_attribute);
 
             for StructMember{ symbol, ty } in members {
-                let field_c_type = get_c_repr_definition(ctx.clone(), ty, false).expect("");
+                let field_c_type = get_c_repr_definition(Γ0.clone(), ty, false).expect("");
                 c_type.push_str(&format!("    {} {};\n",
                     field_c_type,
                     symbol.replace("-", "_").replace(".","_dot_")
@@ -158,7 +153,7 @@ struct {{
 ");
 
             for EnumVariant{ symbol, ty } in variants {
-                let variant_c_type = get_c_repr_definition(ctx.clone(), ty, false).expect("cant get C-Repr type for variant");
+                let variant_c_type = get_c_repr_definition(Γ0.clone(), ty, false).expect("cant get C-Repr type for variant");
                 c_type.push_str(&format!(
                     "       {} {};\n", variant_c_type, symbol.replace("-", "_").replace(".","_dot_")
                 ));
@@ -173,7 +168,7 @@ struct {{
 
         TypeTerm::Ladder(rungs) => {
             if let Some(t) = rungs.last() {
-                get_c_repr_definition(ctx, t.clone(), false)
+                get_c_repr_definition(Γ0, t.clone(), false)
             } else {
                 None
             }
@@ -183,10 +178,10 @@ struct {{
     }
 }
 
-pub fn get_c_repr_type(parent: &Arc<RwLock<Context>>, t: &laddertypes::TypeTerm)-> String {
+pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
     let t = t.clone().strip();
 
-    match t.desugar(&mut parent.clone()) {
+    match t.desugar(&mut Γ.clone()) {
         laddertypes::DesugaredTypeTerm::Char(c) => {
             match c {
                 '.' => format!("_dot_"),
@@ -199,7 +194,7 @@ pub fn get_c_repr_type(parent: &Arc<RwLock<Context>>, t: &laddertypes::TypeTerm)
             format!("{}", n)
         }
         laddertypes::DesugaredTypeTerm::TypeID(ty_id) => {
-            if let Some(name) = parent.get_name(ty_id.clone()) {
+            if let Some(name) = Γ.get_name(ty_id.clone()) {
                 name
                     .replace("-", "_")
                     .replace(".", "")
@@ -212,8 +207,8 @@ pub fn get_c_repr_type(parent: &Arc<RwLock<Context>>, t: &laddertypes::TypeTerm)
             let mut s = String::new();
             s.push('_');
             for r in rs {
-                let r = r.sugar(&mut parent.clone());
-                s.push_str(&get_c_repr_type(parent, &r));
+                let r = r.sugar(&mut Γ.clone());
+                s.push_str(&get_c_repr_type(Γ, &r));
                 s.push('_');
             }
             s
@@ -221,8 +216,10 @@ pub fn get_c_repr_type(parent: &Arc<RwLock<Context>>, t: &laddertypes::TypeTerm)
     }
 }
 
-pub fn get_c_repr_arg_type(mut ctx: Arc<RwLock<Context>>, t: &laddertypes::TypeTerm)-> String {
+pub fn get_c_repr_arg_type(mut ctx: ContextPtr, t: &laddertypes::TypeTerm)-> String {
     let t = t.clone().strip().get_floor_type().1;
+
+    let mut ctx = ctx.scope();
     ctx.add_variable("TerminatorValue", TypeKind::ValueUInt);
     match &t {
         TypeTerm::Seq { seq_repr, items } => {
@@ -247,15 +244,16 @@ pub fn get_c_repr_arg_type(mut ctx: Arc<RwLock<Context>>, t: &laddertypes::TypeT
     get_c_repr_type(&ctx, &t)
 }
 
-pub fn encode_morph_type_to_symbol(ctx: &Arc<RwLock<Context>>, t: &MorphismType) -> String {
+pub fn encode_morph_type_to_symbol(ctx: &ContextPtr, t: &MorphismType) -> String {
+    let t = t.apply_subst(ctx);
     format!(
         "morph__{}___TO__{}",
-        get_c_repr_type(ctx, &t.strip_common_rungs().src_type),
-        get_c_repr_type(ctx, &t.strip_common_rungs().dst_type)
+        get_c_repr_type(ctx, &t.src_type),
+        get_c_repr_type(ctx, &t.dst_type)
     )
 }
 
-pub fn encode_type_to_value(ctx: &Arc<RwLock<Context>>, t: &laddertypes::TypeTerm) -> String {
+pub fn encode_type_to_value(ctx: &ContextPtr, t: &laddertypes::TypeTerm) -> String {
     let t = t.clone().desugar(&mut ctx.clone());
     ctx.unparse(&t)
 }

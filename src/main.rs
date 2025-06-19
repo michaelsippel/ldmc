@@ -30,7 +30,7 @@ struct Args {
 fn main() {
     let args = Args::parse();
     let mut ctx = Context::new();
-    let mut morphism_base = laddertypes::morphism::base::MorphismBase::<LdmcPrimMorph>::new();
+    let mut morphism_base = laddertypes::morphism::base::MorphismBase::<LdmcPrimMorph>::new(ctx.clone());
 
     // 1. load morphism base
     let mut mb_paths = args.morphism_base;
@@ -121,7 +121,7 @@ fn main() {
         }
     }
 
-    let c_source = crate::c_gen::gen_lib::generate_lib(ctx.clone(), include_blocks, include_dependencies, instances).expect("failed to generate library");
+    let c_source = crate::c_gen::gen_lib::generate_lib(&ctx, include_blocks, include_dependencies, instances).expect("failed to generate library");
     if let Some(out_path) = args.output {
         let mut file = std::fs::File::create(out_path).expect("failed to open output file");
         file.write_all(c_source.as_bytes()).expect("failed to write output file");
