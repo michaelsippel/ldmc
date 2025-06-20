@@ -1,6 +1,6 @@
 
 
-use laddertypes::{parser::*, DesugaredTypeTerm, StructMember, TypeDict, TypeID, TypeTerm};
+use laddertypes::{parser::*, LayeredContext, StructMember, TypeDict, TypeID, TypeTerm};
 
 #[derive(Clone, Copy, Debug)]
 pub enum ObjectSize {
@@ -45,7 +45,7 @@ impl std::ops::Mul for ObjectSize {
     }
 }
 
-pub fn get_type_size( dict: &mut impl TypeDict, ty: TypeTerm ) -> ObjectSize {
+pub fn get_type_size( dict: &mut impl LayeredContext, ty: TypeTerm ) -> ObjectSize {
     match &ty {
         TypeTerm::Id(tyid) => {
                  if TypeID::Fun(*tyid) == dict.get_typeid_creat("native.UInt8") { ObjectSize::Static(1) }
@@ -117,27 +117,27 @@ pub enum LayoutType {
 }
 
 impl LayoutType {
-    pub fn parse( dict: &mut impl TypeDict, ty: &DesugaredTypeTerm ) -> Option< LayoutType > {
-        if ty == &dict.parse_desugared("Aligned").expect("parse") {
+    pub fn parse( dict: &mut impl LayeredContext, ty: &TypeTerm ) -> Option< LayoutType > {
+        if ty == &dict.parse("Aligned").expect("parse") {
             Some(LayoutType::Aligned)
-        } else if ty == &dict.parse_desugared("Packed").expect("parse") {
+        } else if ty == &dict.parse("Packed").expect("parse") {
             Some(LayoutType::Packed)
         } else {
             None
         }
     }
 
-    pub fn unparse(&self, dict: &mut impl TypeDict) -> DesugaredTypeTerm {
+    pub fn unparse(&self, dict: &mut impl LayeredContext) -> TypeTerm {
         match self {
-            LayoutType::Aligned => dict.parse_desugared("Aligned").unwrap(),
-            LayoutType::Packed => dict.parse_desugared("Packed").unwrap()
+            LayoutType::Aligned => dict.parse("Aligned").unwrap(),
+            LayoutType::Packed => dict.parse("Packed").unwrap()
         }
     }
 }
 
 #[derive(Clone)]
 pub struct StructLayout {
-    pub ty: laddertypes::DesugaredTypeTerm,
+    pub ty: laddertypes::TypeTerm,
     pub layout: LayoutType,
     pub members: Vec< StructMember >,
     offsets: std::collections::HashMap< String, u64 >,
@@ -145,7 +145,7 @@ pub struct StructLayout {
 }
 
 impl StructLayout {
-    pub fn get_type(&self) -> DesugaredTypeTerm {
+    pub fn get_type(&self) -> TypeTerm {
         self.ty.clone()
     }
 
@@ -157,7 +157,7 @@ impl StructLayout {
         *self.offsets.get(name).expect("")
     }
 
-    pub fn init_offsets(&mut self, dict: &mut impl TypeDict) {
+    pub fn init_offsets(&mut self, dict: &mut impl LayeredContext) {
         let mut offset = 0;
 
         for StructMember{symbol: field_name, ty: field_type} in self.members.iter() {
@@ -207,19 +207,18 @@ impl StructLayout {
         }
     }
 
-    pub fn parse(dict: &mut impl TypeDict, struct_type: &DesugaredTypeTerm) -> Option <Self> {
-        let st = struct_type.clone().strip().sugar(dict).normalize();
+    pub fn parse(dict: &mut impl LayeredContext, struct_type: &TypeTerm) -> Option <Self> {
+        let st = struct_type.clone().strip().normalize();
         Self::parse_sugared(dict, st)
     }
 
-    pub fn parse_sugared(dict: &mut impl TypeDict, st: TypeTerm) -> Option <Self> {
+    pub fn parse_sugared(dict: &mut impl LayeredContext, st: TypeTerm) -> Option <Self> {
         eprintln!("{}", st.pretty(dict, 0));
         match st.clone() {
             TypeTerm::Struct{ struct_repr, members } => {
                 let mut sl = StructLayout {
-                    ty: st.desugar(dict),
+                    ty: st,
                     layout: if let Some(sr) = struct_repr {
-                        let sr = sr.desugar(dict);
                         LayoutType::parse( dict, &sr ).expect("invalid struct layout type")
                     } else {
                         eprintln!("choose default struct repr");

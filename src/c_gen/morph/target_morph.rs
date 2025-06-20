@@ -78,7 +78,7 @@ impl LdmcCTargetMorph {
                             if let Ok(σ) =
                                 laddertypes::constraint_system::unify(
                                     seq_repr.as_ref(),
-                                    &ctx.parse_desugared("<LengthPrefix LengthType>").expect("").sugar(&mut ctx)
+                                    &ctx.parse("<LengthPrefix LengthType>").expect("")
                                 )
                             {
                                 let length_type = σ.get(&ctx.get_varid("LengthType").expect("")).expect("cant get Length type");
@@ -277,7 +277,7 @@ impl LdmcCTargetMorph {
                         ctx.add_variable("TerminatorValue", TypeKind::ValueUInt);
 
                         if let Ok(γ) = laddertypes::constraint_system::unify(
-                            &ctx.parse_desugared("<StaticLength Length>").expect("parse type template").sugar(&mut ctx),
+                            &ctx.parse("<StaticLength Length>").expect("parse type template"),
                             seq_repr.as_ref()
                         ) {
                             let length = γ.get(&ctx.get_varid("Length").expect("")).expect("cant get Length");
@@ -312,7 +312,7 @@ impl LdmcCTargetMorph {
                         }
 
                         else if let Ok(γ) = laddertypes::constraint_system::unify(
-                            &ctx.parse_desugared("<LengthPrefix LengthType>").expect("parse type template").sugar(&mut ctx),
+                            &ctx.parse("<LengthPrefix LengthType>").expect("parse type template"),
                             seq_repr.as_ref()
                         ) {
                             // todo: assert that length type is native.UIntX
@@ -339,7 +339,7 @@ impl LdmcCTargetMorph {
                         }
 
                         else if let Ok(γ) = laddertypes::constraint_system::unify(
-                            &ctx.parse_desugared("<ValueTerminated TerminatorValue>").expect("parse type template").sugar(&mut ctx),
+                            &ctx.parse("<ValueTerminated TerminatorValue>").expect("parse type template"),
                             seq_repr.as_ref()
                         ) {
                             let terminator_value = γ.get(&ctx.get_varid("TerminatorValue").expect("")).expect("cant get TerminatorValue");

@@ -17,6 +17,7 @@ pub fn morphism_base_parser(
     root_ctx: ContextPtr
 ) -> impl Parser<char, (String, Vec<LdmcPrimMorph>), Error = Simple<char>> {
 
+    /* header block */
     just("```")
     .then(take_until(just("```")))
     .map(
@@ -25,31 +26,43 @@ pub fn morphism_base_parser(
         }
     )
 
-    // morph name
     .then(
-        ident().padded()
 
-    // type args
-    .then(
-        ident().padded()
-        .then_ignore(just(":").padded())
-        .then(none_of(",)").repeated().padded())
-        .separated_by(just(",").padded())
-        .delimited_by(just("("), just(")"))
+        just("morph").padded()
+
+        // morph name
+        .then(ident().padded()
+
+        // type
+        .then(
+            just(":").padded()
+            .then(none_of("=").repeated().padded())
+        )
+
+        .then_ignore(just('=').padded())
+        .then_ignore(just("```"))
+        // c sourcecode template
+        .then(take_until(just("```")))
+        .then_ignore(just(";").padded())
     )
-
-    // newline
-    .then_ignore(just('\n'))
-
-    // src type
-    .then(take_until(just("-->").ignored()))
-    // dst_type
-    .then(take_until(just("```")))
-
-    // c sourcecode template
-    .then(take_until(just("```")))
-
     .map(
+        move |(morph_keyword, ((symbol, (_dot, morphtype)), (c_source, _)))| {
+            let mut ctx = root_ctx.scope();
+            let c_source = c_source.iter().collect();
+            let morphtype : String = morphtype.iter().collect();
+
+            let ty = ctx.parse(&morphtype).expect("couldnt parse morphism type");
+            eprintln!("read {}", ty.pretty(&ctx, 0));
+            let ty = ty.into_morphism_type().expect("invalid morphism type");
+
+            LdmcPrimMorph {
+                symbol,
+                Γ: ctx,
+                ty,
+                c_source
+            }
+        }
+        /*
         move |((((symbol, type_args), (src_type, _)), (dst_type, _)), (c_source, _))| {
             let c_source = c_source.iter().collect();
             let mut ctx = root_ctx.scope();
@@ -79,10 +92,12 @@ pub fn morphism_base_parser(
                 },
                 c_source
             }
-        })
-        .separated_by(text::newline())
+            */
+        )
 
+        .repeated()
     )
+    //.separated_by(text::newline())
 }
 
 pub fn morphism_type_parser(
