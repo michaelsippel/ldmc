@@ -28,7 +28,7 @@ pub fn generate_lib(
 
                     if let Ok(_) = laddertypes::subtype_unify(
                         &inst.ty.apply_subst(&σs).src_type,
-                        &Γ0.parse("<Seq~<ValueTerminated '\\n'> Char~Ascii~native.UInt8>").expect("")
+                        &Γ0.parse("[~<ValueTerminated '\\n'> Char~Ascii~native.UInt8]").expect("")
                     ) {
                         c_source.push_str("scanf(\"%s\", bufIn);\n");
                     } else {
@@ -43,7 +43,7 @@ pub fn generate_lib(
 
                     if let Ok(ψ) = laddertypes::subtype_unify(
                         &inst.ty.dst_type,
-                        &Γ0.parse("<Seq~<ValueTerminated 0> native.UInt8>").expect("")
+                        &Γ0.parse("[~<ValueTerminated 0> native.UInt8]").expect("")
                     ) {
                         c_source.push_str("printf(\"%s\\n\", bufOut);\n");
                     } else {
