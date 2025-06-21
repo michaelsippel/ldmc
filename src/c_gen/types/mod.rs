@@ -212,13 +212,63 @@ pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
                 s
             }
 
-        TypeTerm::Var(_) => todo!(),
-        TypeTerm::Univ(variable_constraint, type_term) => todo!(),
+        TypeTerm::Struct { struct_repr, members } => {
+            let mut s = String::new();
+            s.push_str("_Struct_");
+            if let Some(sr) = struct_repr.as_ref() {
+                s.push('_');
+                s.push_str(&get_c_repr_type(Γ, &sr));
+                s.push('_');
+            }
+            for member in members.iter() {
+                s.push('_');
+                s.push_str(&member.symbol);
+                s.push('_');
+                s.push_str(&get_c_repr_type(Γ, &member.ty));
+                s.push('_');
+            }
+            s
+        },
+        TypeTerm::Enum { enum_repr, variants } => {
+            let mut s = String::new();
+            s.push_str("_Enum_");
+            if let Some(sr) = enum_repr.as_ref() {
+                s.push('_');
+                s.push_str(&get_c_repr_type(Γ, &sr));
+                s.push('_');
+            }
+            for member in variants.iter() {
+                s.push('_');
+                s.push_str(&member.symbol);
+                s.push('_');
+                s.push_str(&get_c_repr_type(Γ, &member.ty));
+                s.push('_');
+            }
+            s
+        },
+        TypeTerm::Seq { seq_repr, items } => {
+            let mut s = String::new();
+            s.push_str("_Seq_");
+            if let Some(sr) = seq_repr.as_ref() {
+                s.push('_');
+                s.push_str(&get_c_repr_type(Γ, &sr));
+                s.push('_');
+            }
+            for item in items.iter() {
+                s.push('_');
+                s.push_str(&get_c_repr_type(Γ, &item));
+                s.push('_');
+            }
+            s
+        },
+
+        // ??
         TypeTerm::Func(type_terms) => todo!(),
         TypeTerm::Morph(type_term, type_term1) => todo!(),
-        TypeTerm::Struct { struct_repr, members } => todo!(),
-        TypeTerm::Enum { enum_repr, variants } => todo!(),
-        TypeTerm::Seq { seq_repr, items } => todo!(),
+
+        // err
+        TypeTerm::Var(_) => unreachable!(),
+        TypeTerm::Univ(variable_constraint, type_term) => unreachable!(),
     }
 }
 
