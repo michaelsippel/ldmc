@@ -103,7 +103,7 @@ impl MorphinstVizPane {
 
         svg.push_str(r##"</g>"##);
 
-        
+
         for e in edges.iter() {
             svg.push_str(&format!(r##"
                 <line class="arrow arrow2" data-source="{}" data-target="{}" />
@@ -113,7 +113,7 @@ impl MorphinstVizPane {
                     {}
                     </g>
                 </g>
-            "##, e.src_id, e.dst_id, e.src_id, e.dst_id, 200., -e.height/2., e.label));
+            "##, e.src_id, e.dst_id, e.src_id, e.dst_id, 0., -e.height/2., e.label));
         }
 
     }
@@ -216,8 +216,10 @@ impl Layout {
             src_id: format!("type-{}-{}", &self.nameprefix, self.i),
             dst_id: format!("type-{}-{}", &self.nameprefix, self.i+1),
             label:  format!(r##"
-                <text class="morph-name" text-anchor="center" >{}</text>
-                "##, morphname),
+                <text y="-80" class="halo" text-anchor="center">{}</text>
+                <text y="0" class="morph-name" text-anchor="center" >{}</text>
+                <text y="80" class="Γ" text-anchor="center">{}</text>
+                "##, ψ_str, morphname, σ_str),
             width: 0.0,
             height: 0.,
         });

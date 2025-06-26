@@ -22,45 +22,32 @@ fn generate_css_theme(identifiers: &Vec<String>) -> String {
     for (i, ident) in identifiers.iter().enumerate() {
         let color = generate_color(i, total);
         css.push_str(&format!(r##"
-            rect.module-{} {{
-                stroke: {};
-            }}
-            text.module-{} {{
-                fill: {};
-                stroke-width: 0.5;
-            }}
-            line.arrow {{
-                stroke: #111;
-                stroke-width: 4;
-                marker-end: url(#arrowhead);
-                pointer-events: none;
-            }}
-            line.arrow2 {{
-                stroke-width: 8;
-                marker-end: url(#arrowhead2);
-                pointer-events: none;
-            }}
-            #mod-{} path {{
-                stroke: {};
-                pointer-events: none;
-            }}
-            #mod-{} rect.struct-bg {{
-                opacity: 0.5;
-                fill: {};
-                filter: brightness(85%) saturate(20%) blur(150px);
-            }}
-            body.dark text.module-{} {{
-                stroke: #ddd;
-            }}
-            body.light text.module-{} {{
-                stroke: #555;
-            }}
-            .module-bg-{} {{
-                fill: {};
+            rect.module-bg-{ident}, circle.module-bg-{ident} {{
+                stroke: {color};
+                fill: {color};
                 opacity: 0.4;
                 filter: saturate(10%) blur(50px);
             }}
-        "##,  ident, color, ident, color, ident, color, ident, color, ident, ident, ident, color));
+            text.module-{ident} {{
+                fill: {color};
+                stroke-width: 0.5;
+            }}
+            #mod-{ident} path {{
+                stroke: {color};
+                pointer-events: none;
+            }}
+            #mod-{ident} rect.struct-bg {{
+                opacity: 0.5;
+                fill: {color};
+                filter: brightness(85%) saturate(20%) blur(150px);
+            }}
+            body.dark text.module-{ident} {{
+                stroke: #ddd;
+            }}
+            body.light text.module-{ident} {{
+                stroke: #555;
+            }}
+        "##));
     }
 
     css
@@ -158,6 +145,23 @@ impl Visualization {
             text {
                 font-family: sans-serif;
                 font-size: 12px;
+                pointer-events: none;
+            }
+
+            line.arrow {
+                stroke: #111;
+                stroke-width: 4;
+                marker-end: url(#arrowhead);
+                pointer-events: none;
+            }
+            line.arrow2 {
+                stroke-width: 8;
+                marker-end: url(#arrowhead2);
+                pointer-events: none;
+            }
+            line.arrow3 {
+                stroke-width: 8;
+                marker-end: url(#arrowhead3);
                 pointer-events: none;
             }
 

@@ -133,13 +133,23 @@ fn main() {
     for morph_decl in args.morphisms.iter() {
         use chumsky::Parser;
         if let Ok((name, src_type, dst_type)) = morphism_type_parser(ctx.clone()).parse(morph_decl.as_str()) {
-            let ty = MorphismType{ src_type, dst_type, Γ: vec![], bounds: vec![] };
-            match morph_graph.search(ty) {
-                (Ok(instance), search) => instances.push( (name, instance) ),
-                (Err(err), search) => {
-                    eprintln!("err");
-                }
+            let ty = MorphismType{ Γ: Vec::new(), bounds: vec![], src_type, dst_type };
+            let (morph_inst,search) = morph_graph.search( ty );
+
+            if let Ok(morph_inst) = morph_inst {
+                eprintln!("===========");
+                eprintln!("{}", morph_inst.pretty(&ctx));
+                eprintln!("===========");
+
+                viz.add_module(name.clone());
+                viz.add_morph_inst(name.clone(), morph_inst.clone(), ctx.clone());
+
+                instances.push( (name.clone(), morph_inst) );
             }
+
+            let search_name = format!("search-{}",name);
+            viz.add_module(search_name.clone());
+            viz.add_search_graph(ctx.clone(), search_name, &search);
         }
     }
 
