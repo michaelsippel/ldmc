@@ -1,6 +1,8 @@
 
 
-use laddertypes::{parser::*, LayeredContext, StructMember, TypeDict, TypeID, TypeTerm};
+use std::ops::Deref;
+
+use laddertypes::{parser::*, ContextPtr, LayeredContext, StructMember, TypeDict, TypeID, TypeTerm};
 
 #[derive(Clone, Copy, Debug)]
 pub enum ObjectSize {
@@ -45,7 +47,7 @@ impl std::ops::Mul for ObjectSize {
     }
 }
 
-pub fn get_type_size( dict: &mut impl LayeredContext, ty: TypeTerm ) -> ObjectSize {
+pub fn get_type_size( dict: &mut ContextPtr, ty: TypeTerm ) -> ObjectSize {
     match &ty {
         TypeTerm::Id(tyid) => {
                  if TypeID::Fun(*tyid) == dict.get_typeid_creat("native.UInt8") { ObjectSize::Static(1) }
@@ -69,7 +71,7 @@ pub fn get_type_size( dict: &mut impl LayeredContext, ty: TypeTerm ) -> ObjectSi
             layout.get_size()
         }
 
-        TypeTerm::Seq { seq_repr, items } => {
+        TypeTerm::Seq { seq_repr, item } => {
             if let Some(seq_repr) = seq_repr {
                 dict.add_typename("Length".into());
                 dict.add_typename("LengthType".into());
@@ -80,7 +82,7 @@ pub fn get_type_size( dict: &mut impl LayeredContext, ty: TypeTerm ) -> ObjectSi
                     &dict.parse("<StaticLength Length>").expect("")
                 ) {
                     if let Some(TypeTerm::Num(len)) = σ.get(&dict.get_varid("Length").expect("")) {
-                        ObjectSize::Static(*len as u64) * get_type_size(dict, items.first().unwrap().clone())
+                        ObjectSize::Static(*len as u64) * get_type_size(dict, item.deref().clone())
                     } else {
                         ObjectSize::Unknown
                     }
@@ -157,7 +159,7 @@ impl StructLayout {
         *self.offsets.get(name).expect("")
     }
 
-    pub fn init_offsets(&mut self, dict: &mut impl LayeredContext) {
+    pub fn init_offsets(&mut self, dict: &mut ContextPtr) {
         let mut offset = 0;
 
         for StructMember{symbol: field_name, ty: field_type} in self.members.iter() {
@@ -207,12 +209,12 @@ impl StructLayout {
         }
     }
 
-    pub fn parse(dict: &mut impl LayeredContext, struct_type: &TypeTerm) -> Option <Self> {
+    pub fn parse(dict: &mut ContextPtr, struct_type: &TypeTerm) -> Option <Self> {
         let st = struct_type.clone().strip().normalize();
         Self::parse_sugared(dict, st)
     }
 
-    pub fn parse_sugared(dict: &mut impl LayeredContext, st: TypeTerm) -> Option <Self> {
+    pub fn parse_sugared(dict: &mut ContextPtr, st: TypeTerm) -> Option <Self> {
         eprintln!("{}", st.pretty(dict, 0));
         match st.clone() {
             TypeTerm::Struct{ struct_repr, members } => {

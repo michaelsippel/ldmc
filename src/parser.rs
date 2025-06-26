@@ -1,6 +1,6 @@
 use {
     crate::morphism::LdmcPrimMorph, chumsky::{
-        prelude::*, text::*
+        error::SimpleReason, prelude::*, text::*
     }, laddertypes::{morphism::MorphismType, parser::*, BimapTypeDict, ContextPtr, LayeredContext, TypeKind, TypeTerm}, std::sync::{Arc, RwLock}
 };
 
@@ -47,17 +47,23 @@ pub fn morphism_base_parser(
     )
     .map(
         move |(morph_keyword, ((symbol, (_dot, morphtype)), (c_source, _)))| {
-            let mut ctx = root_ctx.scope();
+            let mut ctx = root_ctx.clone();
             let c_source = c_source.iter().collect();
             let morphtype : String = morphtype.iter().collect();
 
-            let ty = ctx.parse(&morphtype).expect("couldnt parse morphism type");
+            let ty = match ctx.parse(&morphtype) {
+                Ok(ty) => ty,
+                Err(err) => {
+                    eprintln!("failed to parse morph type of `{}`", symbol);
+                    TypeTerm::unit()
+                    //return Err(SimpleReason::Custom("cant parse morph type".into()));
+                }
+            };
             eprintln!("read {}", ty.pretty(&ctx, 0));
             let ty = ty.into_morphism_type().expect("invalid morphism type");
 
             LdmcPrimMorph {
                 symbol,
-                Γ: ctx,
                 ty,
                 c_source
             }

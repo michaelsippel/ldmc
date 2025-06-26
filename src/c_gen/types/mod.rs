@@ -9,42 +9,42 @@ use {
 
 /* for a given ladder type `t`, get the corresponding C type
  */
-pub fn get_c_repr_definition(mut Γ0: ContextPtr, t: TypeTerm, skip_pointer: bool) -> Option<String> {
+pub fn get_c_repr_definition(mut root_ctx: ContextPtr, t: TypeTerm, skip_pointer: bool) -> Option<String> {
     match t {
         TypeTerm::Id(tyid) => {
-            if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.UInt8") {
+            if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.UInt8") {
                 Some("uint8_t".into())
-            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.UInt16") {
+            } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.UInt16") {
                 Some("uint16_t".into())
-            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.UInt32") {
+            } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.UInt32") {
                 Some("uint32_t".into())
-            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.UInt64") {
+            } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.UInt64") {
                 Some("uint64_t".into())
-            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.Address") {
+            } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.Address") {
                 Some("void*".into())
-            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.Float32") {
+            } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.Float32") {
                 Some("float".into())
-            } else if TypeID::Fun(tyid) == Γ0.get_typeid_creat("native.Float64") {
+            } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.Float64") {
                 Some("double".into())
             } else {
                 None
             }
         }
 
-        TypeTerm::Seq{ seq_repr, items } => {
+        TypeTerm::Seq{ seq_repr, item } => {
             if let Some(seq_repr) = seq_repr {
-                let item_type = items.first().expect("no item type specified!").clone();
-                let item_c_type : String = get_c_repr_type(&mut Γ0, &item_type);
+                let item_type = item.deref().clone();
+                let item_c_type : String = get_c_repr_type(&mut root_ctx, &item_type);
 
-                let ctx = Γ0.scope();
+                let mut ctx = root_ctx.scope(laddertypes::AddressingMode::StackUp);
 
-                ctx.add_variable("Length", TypeKind::ValueUInt);
+                ctx.add_variable("Length", TypeKind::Value(root_ctx.parse("ℕ").expect("")));
                 ctx.add_variable("LengthType", TypeKind::Type);
-                ctx.add_variable("TermValue", TypeKind::ValueUInt); // Kind: Value of Type ItemType
+                ctx.add_variable("TermValue", TypeKind::Value(item_type.clone()));
 
                 if let Ok((ψ, σ)) = laddertypes::constraint_system::subtype_unify(
                     seq_repr.as_ref(),
-                    &ctx.clone().parse("<StaticLength Length>").expect("parse template type")
+                    &ctx.parse("<StaticLength Length>").expect("parse template type")
                 ) {
                     let length = match
                         σ.get(
@@ -61,7 +61,7 @@ pub fn get_c_repr_definition(mut Γ0: ContextPtr, t: TypeTerm, skip_pointer: boo
                 }
                 else if let Ok((ψ, σ)) = laddertypes::constraint_system::subtype_unify(
                     seq_repr.as_ref(),
-                    &ctx.clone().parse("<LengthPrefix LengthType>").expect("parse template type")
+                    &ctx.parse("<LengthPrefix LengthType>").expect("parse template type")
                 ) {
                     let length_type = σ.get(
                             &ctx.get_varid("LengthType").expect("no LengthType ID")
@@ -73,7 +73,7 @@ pub fn get_c_repr_definition(mut Γ0: ContextPtr, t: TypeTerm, skip_pointer: boo
                 }
                 else if let Ok((ψ, σ)) = laddertypes::constraint_system::subtype_unify(
                     seq_repr.as_ref(),
-                    &ctx.clone().parse("<ValueTerminated TermValue>").expect("parse template type")
+                    &ctx.parse("<ValueTerminated TermValue>").expect("parse template type")
                 ) {
                     if skip_pointer {
                         Some(item_c_type)
@@ -83,7 +83,7 @@ pub fn get_c_repr_definition(mut Γ0: ContextPtr, t: TypeTerm, skip_pointer: boo
                 }
                 else if let Ok((ψ, σ)) = laddertypes::constraint_system::subtype_unify(
                     seq_repr.as_ref(),
-                    &ctx.clone().parse("MsbCont").expect("parse template type")
+                    &ctx.parse("MsbCont").expect("parse template type")
                 ) {
                     if skip_pointer {
                         Some(item_c_type)
@@ -108,7 +108,7 @@ pub fn get_c_repr_definition(mut Γ0: ContextPtr, t: TypeTerm, skip_pointer: boo
                         // native repr., no attributes
                         ""
                     } else {
-                        match LayoutType::parse(&mut Γ0, &sr).expect("layout type") {
+                        match LayoutType::parse(&mut root_ctx, &sr).expect("layout type") {
                             LayoutType::Aligned => "",
                             LayoutType::Packed => "__attribute((packed))__"
                         }
@@ -118,7 +118,7 @@ pub fn get_c_repr_definition(mut Γ0: ContextPtr, t: TypeTerm, skip_pointer: boo
             let mut c_type = format!("struct {} {{\n", c_struct_attribute);
 
             for StructMember{ symbol, ty } in members {
-                let field_c_type = get_c_repr_definition(Γ0.clone(), ty, false).expect("");
+                let field_c_type = get_c_repr_definition(root_ctx.clone(), ty, false).expect("");
                 c_type.push_str(&format!("    {} {};\n",
                     field_c_type,
                     symbol.replace("-", "_").replace(".","_dot_")
@@ -152,7 +152,7 @@ struct {{
 ");
 
             for EnumVariant{ symbol, ty } in variants {
-                let variant_c_type = get_c_repr_definition(Γ0.clone(), ty, false).expect("cant get C-Repr type for variant");
+                let variant_c_type = get_c_repr_definition(root_ctx.clone(), ty, false).expect("cant get C-Repr type for variant");
                 c_type.push_str(&format!(
                     "       {} {};\n", variant_c_type, symbol.replace("-", "_").replace(".","_dot_")
                 ));
@@ -167,7 +167,7 @@ struct {{
 
         TypeTerm::Ladder(rungs) => {
             if let Some(t) = rungs.last() {
-                get_c_repr_definition(Γ0, t.clone(), false)
+                get_c_repr_definition(root_ctx, t.clone(), false)
             } else {
                 None
             }
@@ -246,7 +246,7 @@ pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
             }
             s
         },
-        TypeTerm::Seq { seq_repr, items } => {
+        TypeTerm::Seq { seq_repr, item } => {
             let mut s = String::new();
             s.push_str("_Seq_");
             if let Some(sr) = seq_repr.as_ref() {
@@ -254,11 +254,10 @@ pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
                 s.push_str(&get_c_repr_type(Γ, &sr));
                 s.push('_');
             }
-            for item in items.iter() {
-                s.push('_');
-                s.push_str(&get_c_repr_type(Γ, &item));
-                s.push('_');
-            }
+
+            s.push('_');
+            s.push_str(&get_c_repr_type(Γ, &item.deref()));
+            s.push('_');
             s
         },
 
@@ -267,30 +266,32 @@ pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
         TypeTerm::Morph(type_term, type_term1) => todo!(),
 
         // err
-        TypeTerm::Var(_) => unreachable!(),
-        TypeTerm::Univ(variable_constraint, type_term) => unreachable!(),
+        TypeTerm::Var(_) => {
+            "_VAR_".into()
+        },
+        TypeTerm::Univ{ Γ, bounds, τ } => unreachable!(),
     }
 }
 
 pub fn get_c_repr_arg_type(mut ctx: ContextPtr, t: &laddertypes::TypeTerm)-> String {
     let t = t.clone().strip().get_floor_type().1;
 
-    let mut ctx = ctx.scope();
-    ctx.add_variable("TerminatorValue", TypeKind::ValueUInt);
+    let mut ctx = ctx.scope(laddertypes::AddressingMode::StackUp);
+    ctx.add_variable("TerminatorValue", TypeKind::Value(TypeTerm::unit()));
     match &t {
-        TypeTerm::Seq { seq_repr, items } => {
+        TypeTerm::Seq { seq_repr, item } => {
             if let Some(seq_repr) = seq_repr.as_ref() {
                 if let Ok(ψ) = laddertypes::constraint_system::subtype_unify(
                     seq_repr,
                     &ctx.parse("<ValueTerminated TerminatorValue>").expect("")
                 ) {
-                    return get_c_repr_type(&ctx, &items[0].clone().strip().get_floor_type().1);
+                    return get_c_repr_type(&ctx, &item.clone().strip().get_floor_type().1);
                 }
                 else if let Ok(ψ) = laddertypes::constraint_system::subtype_unify(
                     seq_repr,
                     &ctx.parse("MsbCont").expect("")
                 ) {
-                    return get_c_repr_type(&ctx, &items[0].clone().strip().get_floor_type().1);
+                    return get_c_repr_type(&ctx, &item.clone().strip().get_floor_type().1);
                 }
             }
         }
@@ -301,11 +302,14 @@ pub fn get_c_repr_arg_type(mut ctx: ContextPtr, t: &laddertypes::TypeTerm)-> Str
 }
 
 pub fn encode_morph_type_to_symbol(ctx: &ContextPtr, t: &MorphismType) -> String {
-    let t = t.apply_subst(ctx);
+    eprintln!("encode morph_type_to symbol:");
+    eprintln!("t = {} -> {}", t.src_type.pretty(&mut ctx.clone(), 0), t.dst_type.pretty(&mut ctx.clone(), 0));
+    eprintln!("Γ = {}", ctx.pretty());
+    //let t = t.apply_subst(&c);
     format!(
         "morph__{}___TO__{}",
-        get_c_repr_type(ctx, &t.src_type),
-        get_c_repr_type(ctx, &t.dst_type)
+        get_c_repr_type(&ctx, &t.src_type),
+        get_c_repr_type(&ctx, &t.dst_type)
     )
 }
 

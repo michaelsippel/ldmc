@@ -88,6 +88,7 @@ fn main() {
                 }
             }
             Err(errs) => {
+                eprintln!("Error in {}:", mb_path.to_str().unwrap().bright_yellow());
                 errs.into_iter().for_each(|e| {
                         Report::build(ReportKind::Error, (), e.span().start)
                             .with_message(e.to_string())

@@ -10,12 +10,12 @@ pub fn generate_lib(
     include_dependencies: HashMap< MorphismType, usize >,
     morphisms: Vec< (String, MorphismInstance<LdmcPrimMorph>) >
 ) -> Result<String, ()> {
-    let mut Γ0 = ctx.scope();
-    let mut target = LdmcCTargetMorph::new( Γ0.clone(), include_blocks, include_dependencies );
+    let mut root_ctx = ctx.scope(laddertypes::AddressingMode::StackUp);
+    let mut target = LdmcCTargetMorph::new( root_ctx.clone(), include_blocks, include_dependencies );
     let mut wrappers = String::new();
 
     for (name, morph) in morphisms {
-        match target.add_instantiation(&Γ0, morph) {
+        match target.add_instantiation(HashMap::new(), morph) {
             Ok((σs, inst)) => {
                 if name == "main" {
                     let mut c_source = String::new();
@@ -28,7 +28,7 @@ pub fn generate_lib(
 
                     if let Ok(_) = laddertypes::subtype_unify(
                         &inst.ty.apply_subst(&σs).src_type,
-                        &Γ0.parse("[~<ValueTerminated '\\n'> Char~Ascii~native.UInt8]").expect("")
+                        &root_ctx.parse("[~<ValueTerminated '\\n'> Char~Ascii~native.UInt8]").expect("")
                     ) {
                         c_source.push_str("scanf(\"%s\", bufIn);\n");
                     } else {
@@ -38,12 +38,12 @@ pub fn generate_lib(
                     c_source.push_str(
                         &format!(r#"FUSE( {}, (void const*)bufIn, (void*)bufOut );
 "#,
-                        inst.instantiated_symbol_name(&Γ0, &σs)
+                        inst.instantiated_symbol_name(&root_ctx, &σs)
                     ));
 
                     if let Ok(ψ) = laddertypes::subtype_unify(
                         &inst.ty.dst_type,
-                        &Γ0.parse("[~<ValueTerminated 0> native.UInt8]").expect("")
+                        &root_ctx.parse("[~<ValueTerminated 0> native.UInt8]").expect("")
                     ) {
                         c_source.push_str("printf(\"%s\\n\", bufOut);\n");
                     } else {
@@ -65,9 +65,9 @@ pub fn generate_lib(
                             return {}( (void*)src, (void*)dst );
                         }}
                     ", name,
-                        get_c_repr_arg_type(inst.Γ.clone(), &inst.ty.src_type),
-                        get_c_repr_arg_type(inst.Γ.clone(), &inst.ty.dst_type),
-                        inst.instantiated_symbol_name(&inst.Γ, &σs)
+                        get_c_repr_arg_type(root_ctx.clone(), &inst.ty.src_type),
+                        get_c_repr_arg_type(root_ctx.clone(), &inst.ty.dst_type),
+                        inst.instantiated_symbol_name(&root_ctx, &σs)
                     ));
                 }
             }
