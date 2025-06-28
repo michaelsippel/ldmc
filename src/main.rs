@@ -122,11 +122,15 @@ fn main() {
         }
     }
 
-    let c_source = crate::c_gen::gen_lib::generate_lib(&ctx, include_blocks, include_dependencies, instances).expect("failed to generate library");
-    if let Some(out_path) = args.output {
-        let mut file = std::fs::File::create(out_path).expect("failed to open output file");
-        file.write_all(c_source.as_bytes()).expect("failed to write output file");
+    if instances.len() > 0 {
+        let c_source = crate::c_gen::gen_lib::generate_lib(&ctx, include_blocks, include_dependencies, instances).expect("failed to generate library");
+        if let Some(out_path) = args.output {
+            let mut file = std::fs::File::create(out_path).expect("failed to open output file");
+            file.write_all(c_source.as_bytes()).expect("failed to write output file");
+        } else {
+            println!("{}", c_source);
+        }
     } else {
-        println!("{}", c_source);
+        eprintln!("No instances");
     }
 }
