@@ -6,7 +6,7 @@ use {
         morphism::LdmcPrimMorph
     },
     laddertypes::{
-        parser::*, ContextPtr, HashMapSubst, LayeredContext, Morphism, MorphismInstance, MorphismType, SubstitutionMut, TypeDict, TypeKind, TypeTerm
+        parser::*, ContextEntry, ContextPtr, HashMapSubst, LayeredContext, Morphism, MorphismInstance, MorphismType, SubstitutionMut, TypeDict, TypeKind, TypeTerm
     }, std::{collections::HashMap, ops::Deref}
 };
 
@@ -222,9 +222,20 @@ impl LdmcCTargetMorph {
                     c_source.push_str(&format!("\n    #undef {}", entry.symbol));
                 }
 
+                let mut ty = morph_inst.get_type().apply_subst(&σ0);
+                ty.Γ = ty.Γ.iter().enumerate().filter_map(|(i,entry)| {
+                    if ty.src_type.contains_var(i as u64)
+                    || ty.dst_type.contains_var(i as u64)
+                    {
+                        Some(entry.clone())
+                    } else {
+                        None
+                    }
+                }).collect();
+
                 Ok((σs.clone(), LdmcPrimMorph{
                     symbol: morph.instantiated_symbol_name(&self.ctx, σs),
-                    ty: morph_inst.get_type().apply_subst(&σ0),
+                    ty,
                     c_source
                 }))
             },
