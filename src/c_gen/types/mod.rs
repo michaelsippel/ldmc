@@ -20,6 +20,14 @@ pub fn get_c_repr_definition(mut root_ctx: ContextPtr, t: TypeTerm, skip_pointer
                 Some("uint32_t".into())
             } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.UInt64") {
                 Some("uint64_t".into())
+            } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.Int8") {
+                Some("int8_t".into())
+            } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.Int16") {
+                Some("int16_t".into())
+            } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.Int32") {
+                Some("int32_t".into())
+            } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.Int64") {
+                Some("int64_t".into())
             } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.Address") {
                 Some("void*".into())
             } else if TypeID::Fun(tyid) == root_ctx.get_typeid_creat("native.Float32") {
