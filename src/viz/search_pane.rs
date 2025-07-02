@@ -3,7 +3,7 @@ use std::f32::consts::TAU;
 use std::ops::Deref;
 
 use laddertypes::search_node::SearchNodeExt;
-use laddertypes::{unparser::*, AddressingMode, Context, ContextPtr, GraphSearch, HashMapSubst, LayeredContext, Morphism, MorphismInstance, TypeDict, TypeTerm};
+use laddertypes::{unparser::*, AddressingMode, Context, ContextPtr, EnumVariant, GraphSearch, HashMapSubst, LayeredContext, Morphism, MorphismInstance, StructMember, TypeDict, TypeTerm};
 
 use crate::morphism::LdmcPrimMorph;
 use crate::viz::{type_to_svg, unparse_type_to_svg, VisualizationPane};
@@ -261,9 +261,9 @@ impl Layout {
                     let parent_prop = self.positions.get_mut( &parent.id ).unwrap();
                     let angle = parent_prop.next_child_angle;
                     parent_prop.next_child_angle +=
-                        0.25 *(1.0 / (path_len as f32)) * TAU;
+                        0.35 *(1.5 / (path_len as f32)) * TAU;
 
-                    let dist = 2000.0 + 1500.0* (1.0/(1.0+path_len as f32));
+                    let dist = 800.0 + 2000.0* (2.0/(1.0+2.0*path_len as f32));
                     (
                         parent_prop.pos.0 + dist*f32::cos(angle),
                         parent_prop.pos.1 + dist*f32::sin(angle),
@@ -322,8 +322,36 @@ impl Layout {
                         pos
                     );
                 },
-                laddertypes::search_node::Step::MapStruct { struct_repr, members } => todo!(),
-                laddertypes::search_node::Step::MapEnum { enum_repr, variants } => todo!(),
+                laddertypes::search_node::Step::MapStruct { struct_repr, members } => {
+                    self.add_type(
+                        nodes,
+                        &n.ctx,
+                        n.ψ.clone(),
+                        TypeTerm::Struct {
+                            struct_repr: struct_repr.clone(),
+                            members: members.iter().map(|(symbol,search)|
+                                StructMember{ symbol:symbol.clone(), ty: search.goal.dst_type.clone() }
+                            ).collect()
+                        },
+                        node_id.clone(),
+                        pos
+                    );
+                },
+                laddertypes::search_node::Step::MapEnum { enum_repr, variants } => {
+                    self.add_type(
+                        nodes,
+                        &n.ctx,
+                        n.ψ.clone(),
+                        TypeTerm::Enum {
+                            enum_repr: enum_repr.clone(),
+                            variants: variants.iter().map(|(symbol,search)|
+                                EnumVariant{ symbol:symbol.clone(), ty: search.goal.dst_type.clone() }
+                            ).collect()
+                        },
+                        node_id.clone(),
+                        pos
+                    );
+                },
             }
 
             if let Some(parent) = n.pred.as_ref() {
@@ -343,10 +371,46 @@ impl Layout {
                         let mut svg = String::new();
                         subnames.push(label);
                         map_pane.build_module_group(&mut svg, (0.0, 0.0), item);
+                        subnames.append(&mut map_pane.get_subnames());
+                        self.extent = Extent::max(&self.extent, &map_pane.get_extent().offset(pos));
                         svg
                     },
-                    laddertypes::search_node::Step::MapStruct { struct_repr, members } => todo!(),
-                    laddertypes::search_node::Step::MapEnum { enum_repr, variants } => todo!(),
+                    laddertypes::search_node::Step::MapStruct { struct_repr, members } => {
+                        let mut svg = String::new();
+                        let mut members_extent = Extent::empty();
+                        let mut local_pos = (0.,0.);
+                        for (symbol, search) in members.iter() {
+                            let label = format!("{}-MapStruct-{}-{}-{}", self.nameprefix, symbol, parent.read().unwrap().id, n.id);
+                            let mut member_pane = SearchPane::new(n.ctx.clone(), label.clone());
+                            subnames.push(label);
+                            member_pane.build_module_group(&mut svg, local_pos, search);
+                            subnames.append(&mut member_pane.get_subnames());
+
+                            members_extent = Extent::max(&members_extent, &member_pane.get_extent().offset(local_pos));
+                            local_pos.1 += member_pane.get_extent().end.1 - member_pane.get_extent().begin.1;
+                            local_pos.1 += 200.0; // padding
+                        }
+                        self.extent = Extent::max(&self.extent, &members_extent.offset(pos));
+                        svg
+                    },
+                    laddertypes::search_node::Step::MapEnum { enum_repr, variants } => {
+                        let mut svg = String::new();
+                        let mut variants_extent = Extent::empty();
+                        let mut local_pos = (0.,0.);
+                        for (symbol, search) in variants.iter() {
+                            let label = format!("{}-MapEnum-{}-{}-{}", self.nameprefix, symbol, parent.read().unwrap().id, n.id);
+                            let mut variant_pane = SearchPane::new(n.ctx.clone(), label.clone());
+                            subnames.push(label);
+                            variant_pane.build_module_group(&mut svg, local_pos, search);
+                            subnames.append(&mut variant_pane.get_subnames());
+
+                            variants_extent = Extent::max(&variants_extent, &variant_pane.get_extent().offset(local_pos));
+                            local_pos.1 += variant_pane.get_extent().end.1 - variant_pane.get_extent().begin.1;
+                            local_pos.1 += 200.0; // padding
+                        }
+                        self.extent = Extent::max(&self.extent, &variants_extent.offset(pos));
+                        svg
+                    }
                 };
 
                 edges.push(Edge {
