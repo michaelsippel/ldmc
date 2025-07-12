@@ -90,6 +90,7 @@ impl Visualization {
               </label>
 
               {}
+
             </div>
             <input type="file" id="csvInput" accept=".csv" style="display:none;" />
         "##,
@@ -458,13 +459,43 @@ impl Visualization {
 
                 // -- Pane Selector --
                 function setPane(paneid) {
+
                     // deactivate all
-                    const panes = document.querySelectorAll('svg');
+                    const panes = document.querySelectorAll('.pane');
                     panes.forEach(pane => pane.style.display = 'none');
 
+                    let currentPaneId = localStorage.getItem('current-pane');
+                    if(playing){ pausePlayback(currentPaneId); }
+                    playing = false;
+                    currentFrameIndex = 0;
+
+
                     // activate current
-                    currentPane = document.getElementById(paneid);
-                    if (currentPane) currentPane.style.display = 'block';
+                    currentPanes = document.querySelectorAll('.' + paneid);
+                    //if (currentPane) currentPane.style.display = 'block';
+                    currentPanes.forEach((pane,i) => {
+                        pane.style.display = 'block';
+                    });
+
+
+                    document.getElementById(`${paneid}-play-pause-button`).addEventListener('click', () => {
+                        if (playing) {
+                            pausePlayback(paneid);
+                        } else {
+                            startPlayback(paneid);
+                        }
+                    });
+
+                    document.getElementById(`${paneid}-frame-slider`).addEventListener('input', () => {
+                        const sliderMax = parseInt(document.getElementById(`${paneid}-frame-slider`).max);
+                        const n_frames = sliderMax-1;
+                        const sliderValue = parseInt(document.getElementById(`${paneid}-frame-slider`).value);
+                        currentFrameIndex = sliderValue - 1;
+                        updateAnim(paneid);
+
+                        if(playing){ pausePlayback(paneid); }
+                        document.getElementById(`${paneid}-play-pause-button`).textContent = '⏵';
+                    });
 
                     localStorage.setItem('current-pane', paneid);
                 }
@@ -475,11 +506,14 @@ impl Visualization {
                 });
 
                 // Load saved pane selection
-                const savedPaneId = localStorage.getItem('current-pane');
-                if( savedPaneId ) {
-                   // selector.value = savedPaneId;
-                    //setPane(savedPaneId);
-                }
+                //const savedPaneId = localStorage.getItem('current-pane');
+                //if( savedPaneId ) {
+                //    let selector = document.getElementById('paneSelector');
+                //    selector.value = savedPaneId;
+                //    setPane(savedPaneId);
+                //} else {
+                //    setPane('morphism-base');
+                //}
 "##);
 
         for pane in self.panes.iter() {
@@ -490,6 +524,83 @@ impl Visualization {
                 setupEventListenersForPane( pane );
             "##, pane.id(), target_width));
         }
+
+        js.push_str(r##"
+
+            // --- Search Animation ---
+
+            let currentFrameIndex = 0;
+            let playing = false;
+
+            function updateAnim(paneid) {
+                const animFrames = document.querySelectorAll('.anim-frame');
+                const arrows = document.querySelectorAll('line.arrow');
+
+                // compute all nodes of the current best path
+                // show/hide nodes
+                animFrames.forEach((frame, i) => {
+                    frame.classList.remove("solution");
+                    idx = frame.getAttribute("data-anim-frame");
+                    if (idx <= currentFrameIndex) {
+                        frame.style.display = 'block';
+                    } else {
+                        frame.style.display = 'none';
+                    }
+                });
+
+                let n = currentFrameIndex;
+
+                // highlight current solution
+                while( n ) {
+                    animFrames.forEach((frame,i) => {
+                        idx = parseInt(frame.getAttribute("data-anim-frame"));
+                        if(idx == n) {
+                            frame.classList.add("solution");
+                        }
+                    });
+
+                    let old_n = n;
+                    n = null;
+                    for ( let arrow of arrows ) {
+                        idx = parseInt(arrow.getAttribute("data-anim-frame"));
+                        if(idx == old_n) {
+                            let sourceId = arrow.getAttribute("data-source");
+                            let source = document.getElementById(sourceId);
+                            if (source) {
+                                n = source.getAttribute("data-anim-frame");
+                            }
+                            break;
+                        }
+                    }
+                }
+
+                document.getElementById(`${paneid}-frame-slider`).value = currentFrameIndex + 1;
+            }
+
+            function startPlayback(paneid) {
+                const sliderMax = parseInt(document.getElementById(`${paneid}-frame-slider`).max);
+                const n_frames = sliderMax-1;
+
+                playing = true;
+                playIntervalId = setInterval(() => {
+                    currentFrameIndex = currentFrameIndex + 1;
+
+                    if( currentFrameIndex < sliderMax ) {
+                        updateAnim(paneid);
+                    } else {
+                        pausePlayback(paneid);
+                    }
+                }, 1000 / 4);
+
+                document.getElementById(`${paneid}-play-pause-button`).textContent = '⏸';
+            }
+
+            function pausePlayback(paneid) {
+                playing = false;
+                clearInterval(playIntervalId);
+                document.getElementById(`${paneid}-play-pause-button`).textContent = '⏵';
+            }
+        "##);
 
         js.push_str(r##"
                 updateAllEdges();

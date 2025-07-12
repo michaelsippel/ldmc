@@ -121,7 +121,7 @@ impl MorphinstVizPane {
     pub fn build_svg(&mut self, dict: &mut impl TypeDict) {
         let mut svg = String::new();
         svg.push_str(&format!(r##"
-            <svg id="{}">
+            <svg class="pane {}" id="{}">
             <defs>
                 <marker
                     id="arrowhead2"
@@ -135,7 +135,7 @@ impl MorphinstVizPane {
                     <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
                 </marker>
             </defs>
-            "##, self.id()));
+            "##, self.id(), self.id()));
 
         svg.push_str(r##"<g id="canvasGroup" transform="translate(400,200) scale(1)">"##);
         self.build_module_group(&mut svg, dict, (0.0, 0.0));

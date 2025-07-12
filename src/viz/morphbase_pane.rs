@@ -90,7 +90,7 @@ impl MorphbaseVisualizationPane {
     pub fn build_svg(&mut self, dict: &mut impl TypeDict) {
         let mut svg = String::new();
         svg.push_str(&format!(r##"
-            <svg id="{}">
+            <svg class="pane {}" id="{}">
                 <defs>
                     <marker
                         id="arrowhead"
@@ -105,7 +105,7 @@ impl MorphbaseVisualizationPane {
                     </marker>
                 </defs>
 
-            "##, self.id()));
+            "##, self.id(), self.id()));
 
         svg.push_str(r##"<g id="canvasGroup" transform="translate(800,500) scale(0.4)">"##);
 

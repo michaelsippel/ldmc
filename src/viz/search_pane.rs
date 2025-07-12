@@ -13,7 +13,8 @@ pub struct Edge {
     dst_id: String,
     label: String,
     width: f32,
-    height: f32
+    height: f32,
+    anim_frame: u64,
 }
 
 pub struct Node {
@@ -22,6 +23,8 @@ pub struct Node {
     ctx: ContextPtr,
     ψ: TypeTerm,
     τ: TypeTerm,
+
+    anim_frame: u64,
 }
 
 pub struct SearchPane {
@@ -49,14 +52,15 @@ impl SearchPane {
     pub fn build_module_group(&mut self,
         svg: &mut String,
         pos: (f32, f32),
-        graph_search: &GraphSearch<LdmcPrimMorph>
+        graph_search: &GraphSearch<LdmcPrimMorph>,
+        frame_count: &mut u64
     ) {
         let mut layout = Layout::new(self.name.clone());
         let mut nodes = Vec::new();
         let mut edges :Vec<Edge> = Vec::new();
 
         self.subnames.push(format!("module-{}",self.name.clone()));
-        layout.add_graph_search(&mut nodes, &mut edges, &mut self.subnames, graph_search);
+        layout.add_graph_search(&mut nodes, &mut edges, &mut self.subnames, graph_search, frame_count);
 
         self.extent = layout.extent.clone();
 
@@ -87,8 +91,9 @@ impl SearchPane {
                 self.name, self.name, self.name, self.display_name()));
 
         for n in nodes.iter() {
-            svg.push_str(&format!(r##"<g id="{}" class="draggable type-node" transform="translate({},{})" width=200 height=100 >"##,
+            svg.push_str(&format!(r##"<g id="{}" class="anim-frame draggable type-node" data-anim-frame="{}" transform="translate({},{})" width=200 height=100 >"##,
                 n.id_str,
+                n.anim_frame,
                 n.pos.0,
                 n.pos.1
             ));
@@ -113,13 +118,13 @@ impl SearchPane {
 
         for e in edges.iter() {
             svg.push_str(&format!(r##"
-                <line class="arrow arrow3" data-source="{}" data-target="{}" />
-                <g class="edge-label" data-source="{}" data-target="{}">
+                <line class="arrow anim-frame arrow3" data-anim-frame="{}" data-source="{}" data-target="{}" />
+                <g class="anim-frame edge-label" data-anim-frame="{}" data-source="{}" data-target="{}">
                     <g class="draggable" transform="translate({},{})" >
                     {}
                     </g>
                 </g>
-            "##, e.src_id, e.dst_id, e.src_id, e.dst_id, 0.0, -e.height/2., e.label));
+            "##, e.anim_frame, e.src_id, e.dst_id, e.anim_frame, e.src_id, e.dst_id, 0.0, -e.height/2., e.label));
         }
 
     }
@@ -127,6 +132,8 @@ impl SearchPane {
     pub fn build_svg(&mut self, graph_search: &GraphSearch<LdmcPrimMorph>) {
         let mut svg = String::new();
         svg.push_str(&format!(r##"
+            <div class="pane {}">
+
             <svg id="{}">
             <defs>
                 <marker
@@ -141,13 +148,30 @@ impl SearchPane {
                     <polygon points="0 0, 10 3.5, 0 7" fill="#555" />
                 </marker>
             </defs>
-            "##, self.id()));
+            "##, self.id(), self.id()));
 
         svg.push_str(r##"<g id="canvasGroup" transform="translate(0,0) scale(1)">"##);
-        self.build_module_group(&mut svg, (0.0, 0.0), graph_search);
+        let mut frame_count = 0;
+        self.build_module_group(&mut svg, (0.0, 0.0), graph_search, &mut frame_count);
+        svg.push_str(r##"</g></svg>"##);
 
-        svg.push_str(r##"</g>"##);
-        svg.push_str(r##"</svg>"##);
+        svg.push_str(&format!(
+           r##"
+           <div style="position: absolute; top: 10px; right: 25px; padding: 25px; background: #333;">
+               <div style="display:inline;">
+                   <!-- Button to start/pause playback -->
+                   <button id="{}-play-pause-button">⏵</button>
+                   <!-- Slider to select the current frame -->
+                   <div class="slidecontainer">
+                    <input type="range" min="1" max="{}" value="1" class="slider" id="{}-frame-slider">
+                   </div>
+               </div>
+           </div>
+           "##,
+           self.id(), frame_count, self.id()
+        ));
+
+        svg.push_str(r##"</div>"##);
 
         self.svg = Some(svg);
     }
@@ -211,7 +235,8 @@ impl Layout {
         ψ: TypeTerm,
         mut τ: TypeTerm,
         id_str: String,
-        pos: (f32, f32)
+        pos: (f32, f32),
+        anim_frame: u64,
     )
     {
         τ.apply_subst(ctx);
@@ -219,7 +244,8 @@ impl Layout {
             id_str,
             pos,
             ctx: ctx.clone(),
-            ψ, τ
+            ψ, τ,
+            anim_frame
         });
 
         self.extent = Extent::max(&self.extent, &Extent { begin: (0., 0.), end: (600.0, 400.0) }.offset(pos));
@@ -239,11 +265,15 @@ impl Layout {
         nodes: &mut Vec<Node>,
         edges: &mut Vec<Edge>,
         subnames: &mut Vec<String>,
+        search: &GraphSearch<LdmcPrimMorph>,
 
-        search: &GraphSearch<LdmcPrimMorph>
+        fc: &mut u64
     ) -> ContextPtr {
         let mut angle = 0.0;
         for node in search.history.iter() {
+            let frame_count = *fc;
+            *fc += 1;
+
             let n = node.read().unwrap();
 
             let mut path_len = 0;
@@ -263,7 +293,7 @@ impl Layout {
                     parent_prop.next_child_angle +=
                         0.35 *(1.5 / (path_len as f32)) * TAU;
 
-                    let dist = 800.0 + 2000.0* (2.0/(1.0+2.0*path_len as f32));
+                    let dist = (800.0 + 2000.0* (2.0/(1.0+2.0*path_len as f32))) + 600.0*f32::sin(angle/5.0);
                     (
                         parent_prop.pos.0 + dist*f32::cos(angle),
                         parent_prop.pos.1 + dist*f32::sin(angle),
@@ -309,7 +339,8 @@ impl Layout {
                         n.ψ.clone(),
                         node.read().unwrap().ty.dst_type.clone(),
                         node_id.clone(),
-                        pos
+                        pos,
+                        frame_count,
                     );
                 },
                 laddertypes::search_node::Step::MapSeq { seq_repr, item } => {
@@ -319,7 +350,8 @@ impl Layout {
                         n.ψ.clone(),
                         TypeTerm::Seq { seq_repr: seq_repr.clone(), item: Box::new(item.goal.dst_type.clone()) },
                         node_id.clone(),
-                        pos
+                        pos,
+                        frame_count
                     );
                 },
                 laddertypes::search_node::Step::MapStruct { struct_repr, members } => {
@@ -334,7 +366,8 @@ impl Layout {
                             ).collect()
                         },
                         node_id.clone(),
-                        pos
+                        pos,
+                        frame_count
                     );
                 },
                 laddertypes::search_node::Step::MapEnum { enum_repr, variants } => {
@@ -349,7 +382,8 @@ impl Layout {
                             ).collect()
                         },
                         node_id.clone(),
-                        pos
+                        pos,
+                        frame_count,
                     );
                 },
             }
@@ -370,7 +404,7 @@ impl Layout {
                         let mut map_pane = SearchPane::new(n.ctx.clone(), label.clone());
                         let mut svg = String::new();
                         subnames.push(label);
-                        map_pane.build_module_group(&mut svg, (0.0, 0.0), item);
+                        map_pane.build_module_group(&mut svg, (0.0, 0.0), item, fc);
                         subnames.append(&mut map_pane.get_subnames());
                         self.extent = Extent::max(&self.extent, &map_pane.get_extent().offset(pos));
                         svg
@@ -383,7 +417,7 @@ impl Layout {
                             let label = format!("{}-MapStruct-{}-{}-{}", self.nameprefix, symbol, parent.read().unwrap().id, n.id);
                             let mut member_pane = SearchPane::new(n.ctx.clone(), label.clone());
                             subnames.push(label);
-                            member_pane.build_module_group(&mut svg, local_pos, search);
+                            member_pane.build_module_group(&mut svg, local_pos, search, fc);
                             subnames.append(&mut member_pane.get_subnames());
 
                             members_extent = Extent::max(&members_extent, &member_pane.get_extent().offset(local_pos));
@@ -401,7 +435,7 @@ impl Layout {
                             let label = format!("{}-MapEnum-{}-{}-{}", self.nameprefix, symbol, parent.read().unwrap().id, n.id);
                             let mut variant_pane = SearchPane::new(n.ctx.clone(), label.clone());
                             subnames.push(label);
-                            variant_pane.build_module_group(&mut svg, local_pos, search);
+                            variant_pane.build_module_group(&mut svg, local_pos, search, fc);
                             subnames.append(&mut variant_pane.get_subnames());
 
                             variants_extent = Extent::max(&variants_extent, &variant_pane.get_extent().offset(local_pos));
@@ -419,6 +453,7 @@ impl Layout {
                     label,
                     width: 0.0,
                     height: 0.,
+                    anim_frame: frame_count,
                 });
             }
         }
