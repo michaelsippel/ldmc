@@ -1,0 +1,70 @@
+```
+#include <array/length-prefix.h>
+```
+
+morph aos_to_soa_xy : ∀LenType ∀X ∀Y
+    [~<LengthPrefix LenType> { x:X; y:Y; } ]
+--> [ { x:X; y:Y; } ]
+   ~{ xs: [~<LengthPrefix LenType> X ]; ys: [~<LengthPrefix LenType> Y ]; }
+= ```
+    dst->xs.len = src->len;
+    dst->ys.len = src->len;
+    for( LenType i = 0; i < src->len; ++i ) {
+        dst->xs.items[i] = src->items[i].x;
+        dst->ys.items[i] = src->items[i].y;
+    }
+```;
+
+morph soa_to_aos_xy : ∀LenType ∀X ∀Y
+    [ { x:X; y:Y; } ]
+   ~{ xs: [~<LengthPrefix LenType> X ]; ys: [~<LengthPrefix LenType> Y ]; }
+--> [~<LengthPrefix LenType> { x:X; y:Y; } ]
+= ```
+    dst->len = src->xs->len;
+    for( LenType i = 0; i < src->len; ++i ) {
+        dst->items[i].x = src->xs.items[i];
+        dst->items[i].y = src->ys.items[i];
+    }
+```;
+
+
+morph aos_to_soa_rgba : ∀LenType ∀R ∀G ∀B ∀A
+    [~<LengthPrefix LenType> { r:R; g:G; b:B; a:A; } ]
+--> [ { r:R; g:G; b:B; a:A; } ]
+   ~{
+        rs: [~<LengthPrefix LenType> R ];
+        gs: [~<LengthPrefix LenType> G ];
+        bs: [~<LengthPrefix LenType> B ];
+        as: [~<LengthPrefix LenType> A ];
+    }
+= ```
+    dst->rs->len = src->len;
+    dst->gs->len = src->len;
+    dst->bs->len = src->len;
+    dst->as->len = src->len;
+    for( LenType i = 0; i < src->len; ++i ) {
+        dst->rs->items[i] = src->items[i].r;
+        dst->gs->items[i] = src->items[i].g;
+        dst->bs->items[i] = src->items[i].b;
+        dst->as->items[i] = src->items[i].a;
+    }
+```;
+
+morph soa_to_aos_rgba : ∀LenType ∀R ∀G ∀B ∀A
+   [ { r:R; g:G; b:B; a:A; } ]
+   ~{
+        rs: [~<LengthPrefix LenType> R ];
+        gs: [~<LengthPrefix LenType> G ];
+        bs: [~<LengthPrefix LenType> B ];
+        as: [~<LengthPrefix LenType> A ];
+    }
+--> [~<LengthPrefix LenType> { r:R; g:G; b:B; a:A; } ]
+= ```
+    dst->len = src->rs.len;
+    for( LenType i = 0; i < src->rs.len; ++i ) {
+        dst->items[i].r = src->rs->items[i];
+        dst->items[i].g = src->gs->items[i];
+        dst->items[i].b = src->bs->items[i];
+        dst->items[i].a = src->as->items[i];
+    }
+```;
