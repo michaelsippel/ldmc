@@ -389,7 +389,32 @@ impl LdmcCTargetMorph {
                             }))
                         }
 
+                        else if let Ok(γ) = laddertypes::constraint_system::unify(
+                            &ctx.parse("MsbCont").expect("parse type template"),
+                            seq_repr.as_ref()
+                        ) {
+                            //let terminator_value = γ.get(&ctx.get_varid("TerminatorValue").expect("")).expect("cant get TerminatorValue");
+                            let item_morph_symbol = item_morph_inst.instantiated_symbol_name(&self.ctx, &σs);
+                            //let terminator = encode_type_to_value(&self.ctx, terminator_value);
 
+                            let c_source = format!(r#"
+                                const size_t n_bits = sizeof(*src)*8;
+                                while( *src >> (n_bits-1) ) {{
+                                    FUSE( {}, src, dst );
+                                    *dst |= ((size_t)1 << (n_bits-1));
+                                    ++src;
+                                    ++dst;
+                                }}
+                                *dst &= ~((size_t)1 << (n_bits-1));
+                                "#,
+                                item_morph_symbol,
+                            );
+
+                            Ok((σs.clone(), LdmcPrimMorph{
+                                symbol, ty,
+                                c_source
+                            }))
+                        }
                         else {
                             eprintln!("Error: Unknown Seq- Representation!!");
                             Err(())
