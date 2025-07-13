@@ -6,7 +6,7 @@ use {
         morphism::LdmcPrimMorph
     },
     laddertypes::{
-        parser::*, ContextEntry, ContextPtr, HashMapSubst, LayeredContext, Morphism, MorphismInstance, MorphismType, SubstitutionMut, TypeDict, TypeKind, TypeTerm
+        parser::*, ContextEntry, ContextPtr, EnumVariant, HashMapSubst, LayeredContext, Morphism, MorphismInstance, MorphismType, StructMember, SubstitutionMut, TypeDict, TypeKind, TypeTerm
     }, std::{collections::HashMap, ops::Deref}
 };
 
@@ -92,6 +92,27 @@ impl LdmcCTargetMorph {
                             }
                         }
                     }
+
+                    TypeTerm::Struct { struct_repr, members } => {
+                        for StructMember{ symbol:_, ty } in members.iter() {
+                            self.add_type(ty.clone());
+                        }
+
+                        if let Some(struct_repr) = struct_repr {
+                            self.add_type(struct_repr.deref().clone());
+                        }
+                    }
+
+                    TypeTerm::Enum { enum_repr, variants } => {
+                        for EnumVariant{ symbol:_, ty } in variants.iter() {
+                            self.add_type(ty.clone());
+                        }
+
+                        if let Some(enum_repr) = enum_repr {
+                            self.add_type(enum_repr.deref().clone());
+                        }
+                    }
+
                     _ => {}
                 }
 
