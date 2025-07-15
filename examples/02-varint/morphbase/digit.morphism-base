@@ -1,0 +1,60 @@
+```
+```
+
+morph digit_as_char_to_uint8 : ∀Radix:ℕ
+      <Digit Radix> ~ Char ~ Ascii ~ native.UInt8
+-->   <Digit Radix> ~ <ℤ_ Radix> ~ native.UInt8
+= ```
+    if( *src >= '0' && *src <= '9' )
+        *dst = *src - '0';
+    else if( *src >= 'a' && *src <= 'f')
+        *dst = 0xa + *src - 'a';
+    else if( *src >= 'A' && *src <= 'F')
+        *dst = 0xa + *src - 'A';
+    else {
+        fprintf(stderr, "invalid digit 0x%x\n", *src);
+        return -1;
+    }
+
+    if( *dst < Radix ) {
+        return 0;
+    } else {
+        fprintf(stderr, "digit %u is out of range for radix %u\n", *dst, Radix);
+        return -1;
+    }
+```;
+
+
+morph digit_as_uint8_to_char : ∀Radix:ℕ
+      <Digit Radix> ~ <ℤ_ Radix> ~ native.UInt8
+-->   <Digit Radix> ~ Char ~ Ascii ~ native.UInt8
+= ```
+    if ( *src < 10 )
+        *dst = *src + '0';
+    else if( *dst < 16 )
+        *dst = *src - 0xa + 'a';
+    else {
+        fprintf(stderr, "digit %u is out of rage for char\n", *dst);
+        return -1;
+    }
+```;
+
+
+morph ascii_unrestrict :
+     Ascii~<Restricted 0>~native.UInt8
+-->  Ascii~native.UInt8
+= ```
+    *dst = *src;
+```;
+
+morph ascii_restrict :
+     Ascii~native.UInt8
+-->  Ascii~<Restricted 0>~native.UInt8
+= ```
+    if( *src != 0 )
+        *dst = *src;
+    else {
+        fprintf(stderr, "char is EOF");
+        return -1;
+    }
+```;

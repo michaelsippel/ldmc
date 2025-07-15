@@ -1,0 +1,32 @@
+```
+#include <array/length-prefix.h>
+```
+
+morph delta_seq_encode :
+     [~<LengthPrefix native.UInt64> ℕ~native.UInt64 ]
+-->    [~DeltaSeq ℕ]
+     ~ [~<LengthPrefix native.UInt64> ℤ~native.Int64 ]
+= ```
+    PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, _ℤ_nativeInt64_, clear)( dst );
+    for( size_t i = 0; i < src->len; ++i ) {
+        uint64_t cur = src->items[i];
+        uint64_t prev = 0;
+        if (i > 0) {
+            prev = src->items[i-1];
+        }
+        PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, _ℤ_nativeInt64_, push)( dst, cur-prev );
+    }
+```;
+
+morph delta_seq_decode :
+           [~DeltaSeq ℕ]
+         ~ [~<LengthPrefix native.UInt64> ℤ~native.Int64 ]
+     --> [~<LengthPrefix native.UInt64> ℕ~native.UInt64 ]
+= ```
+    PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, _ℕ_nativeUInt64_, clear)( dst );
+    uint64_t cur = 0;
+    for( size_t i = 0; i < src->len; ++i ) {
+        cur += src->items[i];
+        PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, _ℕ_nativeUInt64_, push)( dst, cur );
+    }
+```;

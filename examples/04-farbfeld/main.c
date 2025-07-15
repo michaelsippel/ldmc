@@ -155,6 +155,8 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    memset(farbfeld->data, 0, farbfeld->width*farbfeld->height*4*2);
+
     /* apply filter */
     filter_saturate(&hsv_image, 0.1);
 

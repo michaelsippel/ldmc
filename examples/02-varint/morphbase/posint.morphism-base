@@ -1,0 +1,150 @@
+```
+#include <array/length-prefix.h>
+```
+
+morph nat_as_u64_to_pos :
+      ℕ
+    ~ <ℤ_ 0>
+    ~ native.UInt64
+-->   ℕ
+    ~ <PosInt 0 LittleEndian>
+    ~ [~<LengthPrefix native.UInt64>   <Digit 0> ~<ℤ_ 0>~ native.UInt64 ]
+= ```
+    dst->len = 1;
+    dst->items[0] = *src;
+```;
+
+morph nat_as_pos_to_u64 : ∀Endianness
+      ℕ
+    ~ <PosInt 0 Endianness>
+    ~ [~<LengthPrefix native.UInt64>   <Digit 0> ~<ℤ_ 0>~ native.UInt64 ]
+-->
+      ℕ
+    ~ <ℤ_ 0>
+    ~ native.UInt64
+= ```
+    if( src->len == 0 )
+        *dst = 0;
+    else if ( src->len == 1 )
+        *dst = src->items[0];
+    else
+    {
+        fprintf(stderr, "Variable Length Integer too large for UInt64");
+        return -1;
+    }
+```;
+
+morph posint_radix_le :  ∀SrcRadix:ℕ  ∀DstRadix:ℕ
+      ℕ
+    ~ <PosInt SrcRadix LittleEndian>
+    ~ [~<LengthPrefix native.UInt64>   <Digit SrcRadix> ~<ℤ_ SrcRadix>~ native.UInt64 ]
+-->
+      ℕ
+    ~ <PosInt DstRadix LittleEndian>
+    ~ [~<LenghtPrefix native.UInt64>   <Digit DstRadix> ~<ℤ_ DstRadix>~ native.UInt64 ]
+= ```
+    uint64_t value = 0;
+
+    for( uint64_t i = 0; i < src->len; ++i ) {
+        value *= SrcRadix;
+        value += src->items[src->len - i - 1];
+    }
+
+    length_prefix_nativeUInt64_array__nativeUInt64_clear( dst );
+
+    #if DstRadix==0
+        length_prefix_nativeUInt64_array_nativeUInt64_push( dst, value );
+    #else
+        if( value == 0 ) {
+            length_prefix_nativeUInt64_array_nativeUInt64_push( dst, 0 );
+        } else while( value > 0 ) {
+            length_prefix_nativeUInt64_array_nativeUInt64_push( dst, value % DstRadix );
+            value /= DstRadix;
+        }
+    #endif
+```;
+
+morph posint_radix_be : ∀SrcRadix:ℕ  ∀DstRadix:ℕ
+      ℕ
+    ~ <PosInt SrcRadix BigEndian>
+    ~ [~<LengthPrefix native.UInt64>   <Digit SrcRadix> ~<ℤ_ SrcRadix>~ native.UInt64 ]
+-->   ℕ
+    ~ <PosInt DstRadix BigEndian>
+    ~ [~<LengthPrefix native.UInt64>   <Digit DstRadix> ~<ℤ_ DstRadix>~ native.UInt64 ]
+= ```
+    uint64_t value = 0;
+
+    for( uint64_t i = 0; i < src->len; ++i ) {
+        value *= SrcRadix;
+        value += src->items[i];
+    }
+
+    #if DstRadix==0
+        dst->len = 1;
+        dst->items[0] = value;
+    #else
+        uint64_t v = value;
+        dst->len = 0;
+
+        if( v == 0 ) {
+            dst->len = 1;
+        } else while( v ) {
+            dst->len++;
+            v /= DstRadix;
+        }
+
+        uint64_t i = dst->len;
+        while( value > 0 ) {
+            dst->items[--i] = value % DstRadix;
+            value /= DstRadix;
+        }
+    #endif
+```;
+
+morph posint_endianness_le_to_be : ∀Radix:ℕ
+      ℕ
+    ~ <PosInt Radix LittleEndian>
+    ~ [~<LengthPrefix native.UInt64> <Digit Radix> ~<ℤ_ Radix>~ native.UInt64 ]
+-->   ℕ
+    ~ <PosInt Radix BigEndian>
+    ~ [~<LengthPrefix native.UInt64> <Digit Radix> ~<ℤ_ Radix>~ native.UInt64 ]
+= ```
+#define CALL(R) length_prefix_nativeUInt64_array___Digit_##R##___ℤ__##R##__nativeUInt64__reverse
+#define C(R) CALL(R)
+    return C(Radix) ( (void*)src, (void*)dst );
+```;
+
+morph posint_endianness_be_to_le : ∀Radix:ℕ
+      ℕ
+    ~ <PosInt Radix BigEndian>
+    ~ [~<LengthPrefix native.UInt64> <Digit Radix> ~<ℤ_ Radix>~ native.UInt64 ]
+-->   ℕ
+    ~ <PosInt Radix LittleEndian>
+    ~ [~<LengthPrefix native.UInt64> <Digit Radix> ~<ℤ_ Radix>~ native.UInt64 ]
+= ```
+#define CALL(R) length_prefix_nativeUInt64_array___Digit_##R##___ℤ__##R##__nativeUInt64__reverse
+#define C(R) CALL(R)
+    return C(Radix) ( (void*)src, (void*)dst );
+```;
+
+morph posint_uint32_endianness_be_to_le :
+      ℕ
+    ~ <PosInt 256 BigEndian>
+    ~ [~<StaticLength 8> <Digit 256> ~<ℤ_ 256>~ native.UInt8 ]
+-->   ℕ
+    ~ <PosInt 256 LittleEndian>
+    ~ [~<StaticLength 8> <Digit 256> ~<ℤ_ 256>~ native.UInt8 ]
+= ```
+    *dst = __builtin_bswap32(*src);
+```;
+
+morph posint_uint32_endianness_le_to_be :
+      ℕ
+    ~ <PosInt 256 LittleEndian>
+    ~ [~<StaticLength 8> <Digit 256> ~<ℤ_ 256>~ native.UInt8 ]
+-->   ℕ
+    ~ <PosInt 256 BigEndian>
+    ~ [~<StaticLength 8> <Digit 256> ~<ℤ_ 256>~ native.UInt8 ]
+= ```
+    *dst = __builtin_bswap32(*src);
+```;

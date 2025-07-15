@@ -1,0 +1,46 @@
+```
+#include <stdio.h>
+#include <string.h>
+#include <array/length-prefix.h>
+```
+
+morph array_as_static_to_lenpfx : ∀Len:ℕ  ∀T
+    [~<StaticLength Len> T]
+--> [~<LengthPrefix native.UInt64> T]
+= ```
+    PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, clear)( dst );
+    for( nativeUInt64 i = 0; i < Len; ++i )
+        PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, push)( dst, src->items[i] );
+```;
+
+morph array_as_lenpfx_to_static : ∀Len:ℕ  ∀T
+    [~<LengthPrefix native.UInt64> T ]
+--> [~<StaticLength Len> T ]
+= ```
+    nativeUInt64 i;
+    for( i = 0; i < Len && i < src->len; ++i )
+        dst->items[i] = src->items[i];
+
+    if( i < Len )
+        memset( &dst[i], 0, (Len-i) * sizeof(T) );
+```;
+
+
+morph array_as_valterm_to_lenpfx : ∀T  ∀Terminator:T
+    [~<ValueTerminated Terminator> <Restricted Terminator>~T ]
+--> [~<LengthPrefix native.UInt64> <Restricted Terminator>~T ]
+= ```
+    PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, clear)( dst );
+    while( *src != Terminator )
+        PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, push)( dst, *src++ );
+```;
+
+morph array_as_lenpfx_to_valterm : ∀T  ∀Terminator:T
+    [~<LengthPrefix native.UInt64> <Restricted Terminator>~T ]
+--> [~<ValueTerminated Terminator> <Restricted Terminator>~T ]
+=```
+    for( uint64_t i = 0; i < src->len; ++i )
+        *dst++ = src->items[i];
+
+    *dst = Terminator;
+```;

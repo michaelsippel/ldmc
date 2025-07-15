@@ -1,0 +1,51 @@
+```
+#include <math.h>
+```
+
+morph celsius_to_kelvin :
+      Temperature ~ Celsius ~ ℝ ~ native.Float32
+-->   Temperature ~ Kelvin ~ ℝ ~ native.Float32
+= ```*dst = *src + 273.15;```;
+
+morph kelvin_to_celsius :
+      Temperature ~ Kelvin ~ ℝ ~ native.Float32
+-->   Temperature ~ Celsius ~ ℝ ~ native.Float32
+= ```*dst = *src - 273.15;```;
+
+morph celsius_to_fahrenheit :
+      Temperature ~ Celsius ~ ℝ ~ native.Float32
+-->   Temperature ~ Fahrenheit ~ ℝ ~ native.Float32
+= ```*dst = (*src * 9.0 / 5.0) + 32.0;```;
+
+morph fahrenheit_to_celsius :
+      Temperature ~ Fahrenheit ~ ℝ ~ native.Float32
+-->   Temperature ~ Celsius ~ ℝ ~ native.Float32
+=```*dst = (*src - 32.0) * 5.0 / 9.0;```;
+
+morph pt100_resistance_to_celsius :
+      Temperature ~ PT100 ~ Resistance ~ Ohms ~ ℝ ~ native.Float64
+-->   Temperature ~ Celsius ~ ℝ ~ native.Float64
+= ```
+    double resistance = *src;
+    printf("got %f Ω\n", resistance);
+
+    // Constants for PT100 (ITS-90 standard)
+    #define R0 100.0
+    #define A 3.9083e-3
+    #define B -5.775e-7
+
+    // Solve the quadratic equation: R = R0 * (1 + A*T + B*T^2)
+    // Rearranged: B*T^2 + A*T + (1 - R/R0) = 0
+    double a = B;
+    double b = A;
+    double c = 1.0 - (resistance / R0);
+
+    double discriminant = b * b - 4 * a * c;
+
+    if (discriminant < 0) {
+        fprintf(stderr, "invalid resistance");
+        return -1;
+    }
+
+    *dst = (-b + sqrt(discriminant)) / (2 * a);
+```;

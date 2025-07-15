@@ -1,0 +1,20 @@
+```
+#include <stdio.h>
+```
+
+morph real_as_quantized_linear_to_double :  ∀Begin:ℝ  ∀End:ℝ  ∀Steps:ℕ
+    ℝ ~ <QuantizedLinear Begin End Steps> ~ ℕ ~ native.UInt64
+--> ℝ ~ native.Float64
+= ```
+    *dst = (double)Begin + ( *src * ((double)End - (double)Begin) ) / (double)Steps;
+```;
+
+morph int_as_i64_to_i8 :
+    ℤ ~ native.Int64
+--> ℤ ~ native.Int8
+= ```*dst = *src;```;
+
+morph int_as_i8_to_i64 :
+    ℤ ~ native.Int8
+--> ℤ ~ native.Int64
+= ```*dst = *src;```;
