@@ -263,6 +263,11 @@ impl Visualization {
                 font-weight: bold;
             }
 
+            .cost-stat {
+                font-size: 48px;
+                fill: #9cdcfe;
+            }
+
             /* Toolbar */
             #toolbar {
                 position: absolute;

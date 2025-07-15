@@ -270,7 +270,7 @@ impl Layout {
         fc: &mut u64
     ) -> ContextPtr {
         let mut angle = 0.0;
-        for node in search.history.iter() {
+        for node in search.hist_creat.iter() {
             let frame_count = *fc;
             *fc += 1;
 
@@ -397,7 +397,13 @@ impl Layout {
                             <text y="-80" class="halo" text-anchor="center">{}</text>
                             <text y="0" class="morph-name" text-anchor="center" >{}</text>
                             <text y="80" class="Γ" text-anchor="center">{}</text>
-                            "##, ψ_str, m.symbol, σ_str)
+                            <text y="200" class="cost-stat" text-anchor="center">
+                                <tspan>weight: </tspan><tspan>+{}</tspan>(<tspan class="weight">{}</tspan>)
+                            </text>
+                            <text y="240" class="cost-stat" text-anchor="center">
+                                <tspan>est. remain: </tspan><tspan class="weight">{}</tspan>
+                            </text>
+                            "##, ψ_str, m.symbol, σ_str, node.get_weight_step(), node.get_weight(), n.est_remain)
                     },
                     laddertypes::search_node::Step::MapSeq { seq_repr, item } => {
                         let label = format!("{}-MapSeq-{}-{}", self.nameprefix, parent.read().unwrap().id, n.id);

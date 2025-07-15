@@ -590,7 +590,7 @@ impl Visualization {
                     } else {
                         pausePlayback(paneid);
                     }
-                }, 1000 / 4);
+                }, 1000 / 16);
 
                 document.getElementById(`${paneid}-play-pause-button`).textContent = '⏸';
             }
