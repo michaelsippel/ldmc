@@ -38,3 +38,23 @@ morph digit_as_uint8_to_char : ∀Radix:ℕ
         return -1;
     }
 ```;
+
+
+morph ascii_unrestrict :
+     Ascii~<Restricted 0>~native.UInt8
+-->  Ascii~native.UInt8
+= ```
+    *dst = *src;
+```;
+
+morph ascii_restrict :
+     Ascii~native.UInt8
+-->  Ascii~<Restricted 0>~native.UInt8
+= ```
+    if( *src != 0 )
+        *dst = *src;
+    else {
+        fprintf(stderr, "char is EOF");
+        return -1;
+    }
+```;

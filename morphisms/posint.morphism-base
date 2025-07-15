@@ -50,7 +50,7 @@ morph posint_radix_le :  ∀SrcRadix:ℕ  ∀DstRadix:ℕ
         value += src->items[src->len - i - 1];
     }
 
-    length_prefix_nativeUInt64_array_nativeUInt64_clear( dst );
+    length_prefix_nativeUInt64_array__nativeUInt64_clear( dst );
 
     #if DstRadix==0
         length_prefix_nativeUInt64_array_nativeUInt64_push( dst, value );
@@ -109,7 +109,9 @@ morph posint_endianness_le_to_be : ∀Radix:ℕ
     ~ <PosInt Radix BigEndian>
     ~ [~<LengthPrefix native.UInt64> <Digit Radix> ~<ℤ_ Radix>~ native.UInt64 ]
 = ```
-    return length_prefix_nativeUInt64_array_nativeUInt64_reverse( (void*)src, (void*)dst );
+#define CALL(R) length_prefix_nativeUInt64_array___Digit_##R##___ℤ__##R##__nativeUInt64__reverse
+#define C(R) CALL(R)
+    return C(Radix) ( (void*)src, (void*)dst );
 ```;
 
 morph posint_endianness_be_to_le : ∀Radix:ℕ
@@ -120,7 +122,9 @@ morph posint_endianness_be_to_le : ∀Radix:ℕ
     ~ <PosInt Radix LittleEndian>
     ~ [~<LengthPrefix native.UInt64> <Digit Radix> ~<ℤ_ Radix>~ native.UInt64 ]
 = ```
-    return length_prefix_nativeUInt64_array_nativeUInt64_reverse( (void*)src, (void*)dst );
+#define CALL(R) length_prefix_nativeUInt64_array___Digit_##R##___ℤ__##R##__nativeUInt64__reverse
+#define C(R) CALL(R)
+    return C(Radix) ( (void*)src, (void*)dst );
 ```;
 
 morph posint_uint32_endianness_be_to_le :

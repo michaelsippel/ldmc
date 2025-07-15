@@ -7,11 +7,9 @@ morph array_as_static_to_lenpfx : ∀Len:ℕ  ∀T
     [~<StaticLength Len> T]
 --> [~<LengthPrefix native.UInt64> T]
 = ```
-    //PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, clear)( dst );
-    length_prefix_nativeUInt64_array_##T##_clear(dst);
+    PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, clear)( dst );
     for( nativeUInt64 i = 0; i < Len; ++i )
-        length_prefix_nativeUInt64_array_##T##_push(dst, src->items[i]);
-        //PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, push)( dst, src->items[i] );
+        PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, push)( dst, src->items[i] );
 ```;
 
 morph array_as_lenpfx_to_static : ∀Len:ℕ  ∀T
@@ -26,9 +24,10 @@ morph array_as_lenpfx_to_static : ∀Len:ℕ  ∀T
         memset( &dst[i], 0, (Len-i) * sizeof(T) );
 ```;
 
+
 morph array_as_valterm_to_lenpfx : ∀T  ∀Terminator:T
-    [~<ValueTerminated Terminator> T ]
---> [~<LengthPrefix native.UInt64> T ]
+    [~<ValueTerminated Terminator> <Restricted Terminator>~T ]
+--> [~<LengthPrefix native.UInt64> <Restricted Terminator>~T ]
 = ```
     PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, clear)( dst );
     while( *src != Terminator )
@@ -36,28 +35,11 @@ morph array_as_valterm_to_lenpfx : ∀T  ∀Terminator:T
 ```;
 
 morph array_as_lenpfx_to_valterm : ∀T  ∀Terminator:T
-    [~<LengthPrefix native.UInt64> T ]
---> [~<ValueTerminated Terminator> T ]
+    [~<LengthPrefix native.UInt64> <Restricted Terminator>~T ]
+--> [~<ValueTerminated Terminator> <Restricted Terminator>~T ]
 =```
     for( uint64_t i = 0; i < src->len; ++i )
         *dst++ = src->items[i];
 
     *dst = Terminator;
-```;
-
-morph array_as_lenpfx_to_continuation_bit : ∀T
-    [~<LengthPrefix native.UInt64> T ]
---> [~MsbCont T ]
-= ```
-    for( uint64_t i = 0; i < src->len; ++i ) {
-        const size_t n_bits = 8*sizeof(T);
-        if( src->items[i] & ((uint64_t)1<<(n_bits-1)) ) {
-            fprintf(stderr, "error: value has MSB set, while being used in MsbContinuation sequence!\n");
-            return -1;
-        }
-
-        dst[i] = src->items[i];
-        if( i+1 < src->len )
-            dst[i] |= ((uint64_t)1<<(n_bits-1));
-    }
 ```;

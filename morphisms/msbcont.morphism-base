@@ -1,0 +1,53 @@
+```
+```
+
+morph uint_msbrestrict : ∀N:ℕ
+    <ℤ_ N> ~ native.UInt8
+--> <ℤ_ N> ~ MsbRestrict ~ native.UInt8
+= ```
+    // todo: move to type level
+    if( N <= 128 ) {
+        *dst = *src;
+    } else {
+        fprintf(stderr, "< ℤ_ %u > uses MSB", N);
+        return -1;
+    }
+```;
+
+morph uint_msbunrestrict : ∀N:ℕ
+    <ℤ_ N> ~ MsbRestrict ~ native.UInt8
+--> <ℤ_ N> ~ native.UInt8
+= ```
+    *dst = *src;
+```;
+
+morph char_msbrestrict : ∀N:ℕ
+    Ascii ~ native.UInt8
+--> Ascii ~ MsbRestrict ~ native.UInt8
+= ```
+    *dst = *src;
+```;
+
+morph char_msbunrestrict : ∀N:ℕ
+    Ascii ~ MsbRestrict ~ native.UInt8
+--> Ascii ~ native.UInt8
+= ```
+    *dst = *src;
+```;
+
+morph array_as_lenpfx_to_continuation_bit : ∀T
+    [~<LengthPrefix native.UInt64> MsbRestrict~T ]
+--> [~MsbCont MsbRestrict~T ]
+= ```
+    for( uint64_t i = 0; i < src->len; ++i ) {
+        const size_t n_bits = 8*sizeof(T);
+        if( src->items[i] & ((uint64_t)1<<(n_bits-1)) ) {
+            fprintf(stderr, "error: value has MSB set, while being used in MsbContinuation sequence!\n");
+            return -1;
+        }
+
+        dst[i] = src->items[i];
+        if( i+1 < src->len )
+            dst[i] |= ((uint64_t)1<<(n_bits-1));
+    }
+```;

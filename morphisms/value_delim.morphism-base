@@ -33,12 +33,12 @@ morph valsep_delim : ∀T   ∀SrcDelim:T   ∀DstDelim:T
 ```;
 
 morph seqseq_as_valsep_to_lenpfx : ∀T  ∀Delim:T  ∀EscKey:T
-      [[T]]
+      [[<Escaped EscKey Delim>~T]]
     ~ < ValueSep T Delim >
     ~ [~<LengthPrefix native.UInt64> T ]
 
 --> [~<LengthPrefix native.UInt64>
-        [~<LengthPrefix native.UInt64> T ]
+        [~<LengthPrefix native.UInt64> <Escaped EscKey Delim>~T ]
         ~ <RefMut [~<LengthPrefix native.UInt64> T ] >
         ~ native.Address
         ~ native.UInt64
@@ -76,7 +76,7 @@ morph seqeq_as_lenpfx_to_valsep : ∀T   ∀Delim:T   ∀EscKey:T
         ~ native.UInt64
     ]
 -->   [[T]]
-    ~ < ValueSep T Delim >
+    ~ < ValueSep EscKey T Delim >
     ~ [~<LengthPrefix native.UInt64> T ]
 = ```
     PRESCAN_LENGTH_PREFIX_CALL(nativeUInt64, T, clear)( dst );

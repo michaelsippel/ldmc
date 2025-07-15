@@ -7,12 +7,12 @@ build:
 build/morphisms.h: build
 	ldmc \
      -m "marshal: \
-	        ℕ ~ native.UInt64 \
-	    --> ℕ ~ <PosInt 10 BigEndian> ~ <Seq~<ValueTerminated 0> <Digit 10>~Char~Ascii~native.UInt8> \
+	        ℕ ~ <ℤ_ 0> ~ native.UInt64 \
+	    --> ℕ ~ <PosInt 10 BigEndian> ~ [~<ValueTerminated 0> <Digit 10>~Char~Ascii~<Restricted 0>~native.UInt8 ] \
 	" \
-     -m "demarshal:  \
-            ℕ ~ <PosInt 10 BigEndian> ~ <Seq~<ValueTerminated 0> <Digit 10>~Char~Ascii~native.UInt8> \
-	    --> ℕ ~ native.UInt64 \
+     -m "demarshal: \
+            ℕ ~ <PosInt 10 BigEndian> ~ [~<ValueTerminated 0> <Digit 10>~Char~Ascii~<Restricted 0>~native.UInt8 ] \
+	    --> ℕ ~ <ℤ_ 0> ~ native.UInt64 \
 	" \
      -o build/morphisms.h
 

@@ -10,6 +10,7 @@ morph int_as_u64_to_u8 : ∀N:ℕ
       <ℤ_ N> ~ native.UInt64
 -->   <ℤ_ N> ~ native.UInt8
 = ```
+    /* todo: move this check to type-level */
     if ( N < 256 ) {
         *dst = *src % N;
     }

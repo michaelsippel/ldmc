@@ -3,8 +3,8 @@
 ```
 
 morph string_as_ascii_to_utf8 :
-     [~<ValueTerminated 0>  Char~Ascii~native.UInt8 ]
--->  [Char~Unicode] ~ UTF-8 ~ [~<ValueTerminated 0> native.UInt8 ]
+     [~<ValueTerminated 0>  Char~Ascii~<Restricted 0>~native.UInt8 ]
+-->  [Char~Unicode] ~ UTF-8 ~ [~<ValueTerminated 0> <Restricted 0>~native.UInt8 ]
 = ```
     while( *src ) { *dst++ = *src++; }
     *dst = 0;
@@ -27,16 +27,16 @@ morph string_as_utf8_to_ascii :
 ```;
 
 morph string_as_ascii_to_utf32 :
-     [~<ValueTerminated 0>  Char~Ascii~native.UInt8 ]
--->  [Char~Unicode] ~ UTF-32 ~ [~<ValueTerminated 0> native.UInt32 ]
+     [~<ValueTerminated 0>  Char~Ascii~<Restricted 0>~native.UInt8 ]
+-->  [Char~Unicode] ~ UTF-32 ~ [~<ValueTerminated 0> <Restricted 0>~native.UInt32 ]
 = ```
     while( *src ) { *dst++ = *src++; }
     *dst = 0;
 ```;
 
 morph string_as_utf8_to_utf32 :
-      [Char~Unicode] ~ UTF-8 ~ [~<ValueTerminated 0> native.UInt8 ]
--->   [Char~Unicode] ~ UTF-32 ~ [~<ValueTerminated 0> native.UInt32 ]
+      [Char~Unicode] ~ UTF-8 ~ [~<ValueTerminated 0> <Restricted 0>~native.UInt8 ]
+-->   [Char~Unicode] ~ UTF-32 ~ [~<ValueTerminated 0> <Restricted 0>~native.UInt32 ]
 = ```
     bool has_multibyte = false;
     uint32_t val = 0;
