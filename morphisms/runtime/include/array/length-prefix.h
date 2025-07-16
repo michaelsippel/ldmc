@@ -19,18 +19,18 @@ typedef struct {                                                           \
     LENGTH_PREFIX_ARRAY_CALL(LEN, ITEM, METHOD)
 
 #define DEFINE_LENGTH_PREFIX_ARRAY(LEN_TYPE, ITEM_TYPE)                      \
-    inline void PRESCAN_LENGTH_PREFIX_CALL(LEN_TYPE, ITEM_TYPE, clear)       \
+    void PRESCAN_LENGTH_PREFIX_CALL(LEN_TYPE, ITEM_TYPE, clear)       \
       ( _Seq___LengthPrefix_##LEN_TYPE##___##ITEM_TYPE##_ *data) {           \
         data->len = 0;                                                       \
     }                                                                        \
                                                                              \
-    inline void PRESCAN_LENGTH_PREFIX_CALL(LEN_TYPE, ITEM_TYPE, push)        \
+    void PRESCAN_LENGTH_PREFIX_CALL(LEN_TYPE, ITEM_TYPE, push)        \
        ( _Seq___LengthPrefix_##LEN_TYPE##___##ITEM_TYPE##_ *data,            \
         ITEM_TYPE value) {                                                     \
         data->items[data->len++] = value;                                      \
     }                                                                          \
                                                                                \
-    inline int PRESCAN_LENGTH_PREFIX_CALL(LEN_TYPE, ITEM_TYPE, reverse)   \
+    int PRESCAN_LENGTH_PREFIX_CALL(LEN_TYPE, ITEM_TYPE, reverse)   \
       ( _Seq___LengthPrefix_##LEN_TYPE##___##ITEM_TYPE##_ const * restrict src,         \
         _Seq___LengthPrefix_##LEN_TYPE##___##ITEM_TYPE##_ *restrict dst) {              \
         for (LEN_TYPE i = 0; i < src->len; i++) {                              \
