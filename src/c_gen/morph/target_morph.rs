@@ -59,7 +59,7 @@ impl LdmcCTargetMorph {
     }
 
     pub fn add_type(&mut self, ty: TypeTerm) {
-        let ty = ty.strip();
+        let ty = ty.normalize().strip();
         if ! self.active_types.contains(&ty) {
             eprintln!("add type {}", ty.pretty(&mut self.ctx,0));
             self.active_types.push(ty.clone());
@@ -81,7 +81,8 @@ impl LdmcCTargetMorph {
                                     &ctx.parse("<LengthPrefix LengthType>").expect("")
                                 )
                             {
-                                let length_type = σ.get(&ctx.get_varid("LengthType").expect("")).expect("cant get Length type");
+                                let length_type = σ.get(&ctx.get_varid("LengthType").expect(""))
+                                    .expect("cant get Length type");
                                 self.add_type(length_type.clone());
                                 self.macro_calls.push(
                                     format!("DEFINE_LENGTH_PREFIX_ARRAY({}, {})\n",
@@ -136,13 +137,13 @@ impl LdmcCTargetMorph {
         σ: HashMapSubst,
         morph: MorphismInstance<LdmcPrimMorph>,
     ) -> Result<(HashMapSubst, LdmcPrimMorph), ()> {
-        let (σs, new_inst) = self.bake_morphism(TypeTerm::unit(), σ, morph)?;
+        let (σs, new_inst) = self.bake_morphism(TypeTerm::unit(), σ.clone(), morph)?;
         eprintln!("add inst: σs.len() = {}", σs.len());
         if ! self.active_morphisms.contains(&(σs.clone(), new_inst.clone())) {
             self.active_morphisms.push((σs.clone(), new_inst.clone()));
         }
 
-        let ty = new_inst.get_type();//.apply_subst(&new_inst.Γ);
+        let ty = new_inst.get_type().apply_subst(&σs).apply_subst(&σ).apply_subst(&self.ctx);
         self.add_type(ty.src_type);
         self.add_type(ty.dst_type);
 
@@ -153,8 +154,8 @@ impl LdmcCTargetMorph {
         let mut source = String::new();
         self.active_headers.sort();
         self.active_headers.dedup();
-        self.typedefs.dedup();
-        self.macro_calls.dedup();
+        //self.typedefs.dedup();
+        //self.macro_calls.dedup();
 
         for i in self.active_headers {
             source.push_str( &self.header_blocks[i] );
@@ -189,7 +190,7 @@ impl LdmcCTargetMorph {
     ) -> Result<(HashMapSubst, LdmcPrimMorph), ()> {
 
         let ty = morph_inst.get_type();
-        let symbol = encode_morph_type_to_symbol(&self.ctx, &ty.clone().apply_subst(&σ0));
+        let symbol = encode_morph_type_to_symbol(&self.ctx, &ty.clone().apply_subst(&σ0).apply_subst(&self.ctx));
 
         eprintln!("BAKE {}", symbol);
 
@@ -255,7 +256,7 @@ impl LdmcCTargetMorph {
                 }).collect();
 
                 Ok((σs.clone(), LdmcPrimMorph{
-                    symbol: morph.instantiated_symbol_name(&self.ctx, σs),
+                    symbol,
                     ty,
                     c_source
                 }))
@@ -296,7 +297,7 @@ impl LdmcCTargetMorph {
                 }))
             }
             MorphismInstance::MapSeq { seq_repr, item_morph } => {
-                if let Ok((σs, item_morph_inst)) = self.add_instantiation(σ0, item_morph.as_ref().clone()) {
+                if let Ok((σs, item_morph_inst)) = self.add_instantiation(σ0.clone(), item_morph.as_ref().clone()) {
                     let item_type = item_morph_inst.ty.src_type.clone();
 
                     if let Some(seq_repr) = seq_repr {
@@ -309,12 +310,14 @@ impl LdmcCTargetMorph {
                             &ctx.parse("<StaticLength Length>").expect("parse type template"),
                             seq_repr.as_ref()
                         ) {
-                            let length = γ.get(&ctx.get_varid("Length").expect("")).expect("cant get Length");
+                            let mut length = γ.get(&ctx.get_varid("Length").expect("")).expect("cant get Length").clone();
+                            length.apply_subst(&self.ctx);
                             match length {
                                 TypeTerm::Num(l) => {
-                                    let item_morph_symbol = item_morph_inst.instantiated_symbol_name(&self.ctx, &σs);
 
-                                    let mty = morph_inst.get_type().strip_common_rungs().apply_subst(&σs);
+                                    //let item_morph_symbol = item_morph_inst.instantiated_symbol_name(&self.ctx, &σs);
+                                    let mty = morph_inst.get_type().apply_subst(&σs).apply_subst(&σ0).apply_subst(&self.ctx);
+                                    let item_morph_symbol = encode_morph_type_to_symbol(&self.ctx, &mty);
                                     self.add_type( mty.src_type );
                                     self.add_type( mty.dst_type );
 
@@ -344,11 +347,16 @@ impl LdmcCTargetMorph {
                         ) {
                             // todo: assert that length type is native.UIntX
                             //let length_type = γ.get(&dict.get_typeid(&"LengthType".into()).expect("")).expect("cant get LengthType");
-                            let item_morph_symbol = item_morph_inst.instantiated_symbol_name(&self.ctx, &σs);
-
-                            let mut mty = morph_inst.get_type().strip_common_rungs().apply_subst(&σs);
-                            mty = mty.apply_subst(&σ0);
+                            //let item_morph_symbol = item_morph_inst.instantiated_symbol_name(&self.ctx, &σs);
+                            //let mut mty = morph_inst.get_type().strip_common_rungs().apply_subst(&σs);
+                            //mty = mty.apply_subst(&σ0);
+                            //
+                            //
                                 //.apply_subst(&self.ctx);
+
+                            let mty = morph_inst.get_type().apply_subst(&σs).apply_subst(&σ0).apply_subst(&self.ctx);
+                            let item_morph_symbol = encode_morph_type_to_symbol(&self.ctx, &mty);
+
                             self.add_type( mty.src_type );
                             self.add_type( mty.dst_type );
 
@@ -370,9 +378,12 @@ impl LdmcCTargetMorph {
                             &ctx.parse("<ValueTerminated TerminatorValue>").expect("parse type template"),
                             seq_repr.as_ref()
                         ) {
-                            let terminator_value = γ.get(&ctx.get_varid("TerminatorValue").expect("")).expect("cant get TerminatorValue");
+                            let mut terminator_value = γ.get(&ctx.get_varid("TerminatorValue").expect(""))
+                                .expect("cant get TerminatorValue")
+                                .clone();
+                            terminator_value.apply_subst(&self.ctx);
                             let item_morph_symbol = item_morph_inst.instantiated_symbol_name(&self.ctx, &σs);
-                            let terminator = encode_type_to_value(&self.ctx, terminator_value);
+                            let terminator = encode_type_to_value(&self.ctx, &terminator_value);
 
                             let c_source = format!(r#"
     while( *src != {} ) {{
@@ -396,10 +407,7 @@ impl LdmcCTargetMorph {
                             &ctx.parse("MsbCont").expect("parse type template"),
                             seq_repr.as_ref()
                         ) {
-                            //let terminator_value = γ.get(&ctx.get_varid("TerminatorValue").expect("")).expect("cant get TerminatorValue");
                             let item_morph_symbol = item_morph_inst.instantiated_symbol_name(&self.ctx, &σs);
-                            //let terminator = encode_type_to_value(&self.ctx, terminator_value);
-
                             let c_source = format!(r#"
     const size_t n_bits = sizeof(*src)*8;
     while( *src >> (n_bits-1) ) {{

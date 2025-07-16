@@ -14,6 +14,8 @@ use {
 
 impl LdmcPrimMorph {
     pub fn instantiated_symbol_name(&self, ctx: &ContextPtr, σs: &HashMapSubst) -> String {
+        crate::c_gen::types::encode_morph_type_to_symbol(ctx, &self.get_type().apply_subst(σs))
+        /*
         let mut s = self.symbol.clone();
         for (i,entry) in self.get_type().Γ.iter().enumerate() {
             if let Some(mut t) = σs.get(&(i as u64)).cloned() {
@@ -23,6 +25,7 @@ impl LdmcPrimMorph {
             }
         }
         s
+        */
     }
 
     pub fn expected_c_type_signature(&self, ctx: &ContextPtr, σs: &HashMapSubst) -> String {
@@ -38,7 +41,7 @@ impl LdmcPrimMorph {
         let symbol = self.instantiated_symbol_name(ctx, σs);
 
         eprintln!("generate instantiation:");
-        let ty = self.ty.clone().apply_subst(ctx);
+        let ty = self.get_type().apply_subst(σs).apply_subst(ctx);
         eprintln!("full type: {}   ---->    {}", ty.src_type.pretty(&mut ctx.clone(), 0),  ty.dst_type.pretty(&mut ctx.clone(),0));
         //let ty = ty.strip_common_rungs();
         //eprintln!("stripped type:  {}   ---->    {}", ty.src_type.pretty(&mut Γ.clone(), 0),  ty.dst_type.pretty(&mut Γ.clone(),0));
