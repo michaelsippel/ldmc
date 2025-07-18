@@ -1,0 +1,111 @@
+/* Toolbar */
+#toolbar {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    border-radius: 8px;
+    padding: 8px 12px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    transition: background 0.3s ease;
+}
+
+#toolbar select,
+#toolbar button,
+#toolbar label {
+    font-size: 14px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 4px;
+    outline: none;
+    transition:
+        background 0.3s ease,
+        color 0.3s ease;
+}
+
+.reload {
+    font-family: Lucida Sans Unicode;
+}
+
+body.dark textarea {
+    background-color: #333;
+    color: #9f9;
+}
+
+#toolbar select {
+    background-color: #444;
+    color: #fff;
+}
+
+#toolbar button {
+    background-color: #569cd6;
+    color: white;
+    cursor: pointer;
+}
+
+#toolbar button:hover {
+    background-color: #4a90c2;
+}
+
+#themeToggle {
+    background: #333;
+}
+
+#morph-input {
+    display: inline-block;
+}
+.suggestions {
+    display: inline;
+    color: whitesmoke;
+}
+.examples {
+    list-style: none;
+    display: inline;
+}
+.examples li {
+    display: inline;
+}
+
+/* Slider */
+
+.slidecontainer {
+    width: 100%; /* Width of the outside container */
+}
+
+/* The slider itself */
+.slider {
+    -webkit-appearance: none; /* Override default CSS styles */
+    appearance: none;
+    width: 100%; /* Full-width */
+    height: 25px; /* Specified height */
+    background: #d3d3d3; /* Grey background */
+    outline: none; /* Remove outline */
+    opacity: 0.7; /* Set transparency (for mouse-over effects on hover) */
+    -webkit-transition: 0.2s; /* 0.2 seconds transition on hover */
+    transition: opacity 0.2s;
+}
+
+/* Mouse-over effects */
+.slider:hover {
+    opacity: 1; /* Fully shown on mouse-over */
+}
+
+/* The slider handle (use -webkit- (Chrome, Opera, Safari, Edge) and -moz- (Firefox) to override default look) */
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none; /* Override default look */
+    appearance: none;
+    width: 25px; /* Set a specific slider handle width */
+    height: 25px; /* Slider handle height */
+    background: #04aa6d; /* Green background */
+    cursor: pointer; /* Cursor on hover */
+}
+
+.slider::-moz-range-thumb {
+    width: 25px; /* Set a specific slider handle width */
+    height: 25px; /* Slider handle height */
+    background: #04aa6d; /* Green background */
+    cursor: pointer; /* Cursor on hover */
+}
