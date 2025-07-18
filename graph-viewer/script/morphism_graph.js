@@ -122,9 +122,10 @@ function add_type_and_morph(
   psi,
 ) {
   if (predId != null) {
+    predId = 2 * parseInt(predId);
     let predPos = node_data[predId].pos;
 
-    let dist = 200.0;
+    let dist = 250.0;
     let angle = layout_info[predId];
     layout_info[predId] += (2 * Math.PI * 30.0) / 360.0;
     let morph_pos = {
@@ -280,7 +281,9 @@ function add_node(pos, predId, node_contents, direction) {
 
   return nodeId;
 }
-
+function sigmoid(x) {
+  return 1 / (1 + Math.exp(-x));
+}
 function highlight_path_from(nodeId) {
   const edges = document.querySelectorAll(".edge");
 
@@ -300,6 +303,16 @@ function highlight_path_from(nodeId) {
         cur_id = sourceId;
 
         edges[i].classList.add("solution");
+
+        let w = edges[i].getAttribute("data-visitCount");
+        if (w == null) {
+          w = 1;
+        } else {
+          w = parseInt(w) + 1;
+        }
+        edges[i].setAttribute("data-visitCount", w);
+        edges[i].style.strokeWidth = 48 * sigmoid(w);
+
         found = true;
         break;
       }
