@@ -19,17 +19,16 @@ pub fn update_search_state(
             predId: None,
             children: vec![
                 crate::VizNodeDesc {
-                    morphname: "Start".into(),
+                    morphname: "".into(),
                     weight: 0,
-                    psi: "psi".into(),
-                    sigma: "simgma".into(),
+                    psi: "".into(),
+                    sigma: "".into(),
                     base: String::from("A"),
-                    target: "type?".into()
+                    target: unparse_type_to_svg(&mut search.Γ.clone(), &search.goal.src_type)
                 }
             ]
         }
     );
-
 
     for entry in search.history.iter() {
 
@@ -37,16 +36,13 @@ pub fn update_search_state(
             laddertypes::GraphHistEntry::Expand { parent, children } => {
                 let mut predId = {
                     let parent = parent.0.read().unwrap();
-                    Some(2*parent.id)
+                    Some(parent.id)
                 };
 
                 let mut expansion = Vec::new();
 
                 for node in children.iter() {
                     let n = node.0.read().unwrap();
-
-
-
 
                     let mut σ_str = "{".to_string();
 
@@ -76,13 +72,13 @@ pub fn update_search_state(
                             m.symbol.clone()
                         },
                         laddertypes::search_node::Step::MapSeq { seq_repr, item } => {
-                            "todo".into()
+                            "MapSeq".into()
                         },
                         laddertypes::search_node::Step::MapStruct { struct_repr, members } => {
-                            "todo".into()
+                            "MapProd".into()
                         },
                         laddertypes::search_node::Step::MapEnum { enum_repr, variants } => {
-                            "todo".into()
+                            "MapSum".into()
                         }
                     };
 
@@ -98,7 +94,7 @@ pub fn update_search_state(
                             psi: ψ_str,
                             sigma: σ_str,
                             base: String::from("A"),
-                            target: type_str
+                            target: type_str,
                         }
                     )
                 }
@@ -110,8 +106,29 @@ pub fn update_search_state(
             },
             laddertypes::GraphHistEntry::Visit(search_node_ptr) => {
                 search_state.edges.push(
-                    crate::VizGraphEdge::Visit(2 * search_node_ptr.0.read().unwrap().id)
-                )
+                    crate::VizGraphEdge::Visit(search_node_ptr.0.read().unwrap().id)
+                );
+
+                let n = search_node_ptr.0.read().unwrap();
+                match &n.step {
+                    laddertypes::search_node::Step::Id { τ } => {
+
+                    },
+                    laddertypes::search_node::Step::Prim { σs, m } => {
+
+                    },
+                    laddertypes::search_node::Step::MapSeq { seq_repr, item } => {
+                      //  update_search_state(search_state, &item);
+                    },
+                    laddertypes::search_node::Step::MapStruct { struct_repr, members } => {
+                        //for m in members.iter() {
+                           // update_search_state(search_state, &members[0].1);
+                            //}
+                    },
+                    laddertypes::search_node::Step::MapEnum { enum_repr, variants } => {
+
+                    },
+                }
             },
         }
     }

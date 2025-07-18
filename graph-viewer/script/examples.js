@@ -1,10 +1,12 @@
 function clear_morph_decl() {
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value = "";
+  disable_codegen();
 }
 
 function insert_radix_example() {
   let morphdecl = document.getElementById("morphdecl");
+  disable_codegen();
   morphdecl.value =
     "morph_radix:\n\
     ℕ\n\
@@ -18,6 +20,7 @@ function insert_radix_example() {
 }
 
 function insert_angle_example() {
+  disable_codegen();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_angle:\n\
@@ -26,6 +29,7 @@ function insert_angle_example() {
 }
 
 function insert_temp_example() {
+  disable_codegen();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_temp:\n\
@@ -34,6 +38,7 @@ function insert_temp_example() {
 }
 
 function insert_pt100_example() {
+  disable_codegen();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_pt100:\n\
@@ -51,6 +56,8 @@ function insert_pt100_example() {
 }
 
 function insert_color_example() {
+  disable_codegen();
+  let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_RGBAu16_to_HSVAf32 :\n\
   RgbaColor ~ RGB ~ {\n\
@@ -77,7 +84,7 @@ function insert_color_example() {
 }
 
 function insert_energy_example() {
-  clear_search_state();
+  disable_codegen();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_energy:\n\
@@ -91,7 +98,7 @@ function insert_energy_example() {
 }
 
 function insert_month_example() {
-  clear_search_state();
+  disable_codegen();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_month:\n\

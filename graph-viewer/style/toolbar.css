@@ -1,9 +1,6 @@
 /* Toolbar */
-#toolbar {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 1000;
+.toolbar {
+    //z-index: 1000;
     border-radius: 8px;
     padding: 8px 12px;
     display: flex;
@@ -13,9 +10,27 @@
     transition: background 0.3s ease;
 }
 
-#toolbar select,
-#toolbar button,
-#toolbar label {
+#top-toolbar {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+}
+
+#right-toolbar {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+#pane-toolbar {
+    position: absolute;
+    top: 10px;
+    left: 200px;
+}
+
+.toolbar select,
+.toolbar button,
+.toolbar label {
     font-size: 14px;
     padding: 6px 10px;
     border: none;
@@ -26,32 +41,36 @@
         color 0.3s ease;
 }
 
+#morphbase-toolbar,
+#search-toolbar {
+    position: absolute;
+    top: 0;
+}
+
 .reload {
     font-family: Lucida Sans Unicode;
 }
 
+body.light textarea {
+    background-color: #8883;
+}
+
 body.dark textarea {
-    background-color: #333;
+    background-color: #3333;
     color: #9f9;
 }
 
-#toolbar select {
+.toolbar select {
     background-color: #444;
     color: #fff;
 }
 
-#toolbar button {
-    background-color: #569cd6;
-    color: white;
-    cursor: pointer;
-}
-
-#toolbar button:hover {
-    background-color: #4a90c2;
-}
-
 #themeToggle {
     background: #333;
+}
+
+body.dark {
+    color: whitesmoke;
 }
 
 #morph-input {
@@ -59,7 +78,7 @@ body.dark textarea {
 }
 .suggestions {
     display: inline;
-    color: whitesmoke;
+    font-size: 16px;
 }
 .examples {
     list-style: none;
@@ -108,4 +127,118 @@ body.dark textarea {
     height: 25px; /* Slider handle height */
     background: #04aa6d; /* Green background */
     cursor: pointer; /* Cursor on hover */
+}
+
+form {
+    display: block;
+    position: relative;
+}
+
+form textarea {
+    display: inline;
+}
+
+button.custom-submit-button {
+    background-color: #4caf50;
+    color: white;
+    padding: 12px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+
+    font-size: 48px;
+    display: inline;
+
+    position: absolute;
+    top: 20px;
+    right: 10px;
+}
+
+button.custom-submit-button:hover {
+    background-color: #3e8e41;
+}
+
+button {
+    background-color: #007acc;
+    color: white;
+}
+
+button:hover {
+    background-color: #4a90c2;
+    cursor: pointer; /* Cursor on hover */
+}
+
+.loader {
+    border: 16px solid #f3f3f3;
+    border-top: 16px solid #3498db;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    -webkit-animation: spin 2s linear infinite; /* Safari */
+    animation: spin 2s linear infinite;
+}
+
+@-webkit-keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.loader::before,
+.loader::after {
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: -10px;
+}
+
+.checkmark {
+    font-size: 24px;
+    color: #2ecc71; /* Green */
+}
+
+.aborted {
+    font-size: 18px;
+    color: #e74c3c; /* Red */
+}
+
+#morphdecl {
+    display: inline-block;
+}
+
+#anim-control {
+    position: absolute;
+    top: 10px;
+    right: 100px;
+}
+
+#code-gen {
+    display: block;
+}
+
+#search-result form,
+#search-result .status {
+    display: inline-block;
+}
+
+#code-gen span,
+#code-gen form {
+    display: block;
+    width: 100px;
+}
+
+div.greyed-out {
+    opacity: 0.5;
 }

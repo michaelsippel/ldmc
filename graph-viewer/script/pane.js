@@ -188,3 +188,17 @@ document.addEventListener("DOMContentLoaded", function () {
   //  setPane(this.value);
   //});
 });
+
+function updatePaneSelector() {
+  let v = document.getElementById("paneSelector").value;
+
+  if (v === "morphbase") {
+    document.getElementById("search-toolbar").style.display = "none";
+    document.getElementById("morphbase-toolbar").style.display = "inline";
+  }
+
+  if (v === "morphgraph") {
+    document.getElementById("search-toolbar").style.display = "inline";
+    document.getElementById("morphbase-toolbar").style.display = "none";
+  }
+}

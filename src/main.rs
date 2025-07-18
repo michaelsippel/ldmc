@@ -98,8 +98,17 @@ pub enum VizGraphEdge {
 }
 
 #[derive(Serialize, Clone)]
+enum SearchResult {
+    Searching,
+    Failed,
+    Aborted,
+    Success
+}
+
+#[derive(Serialize, Clone)]
 pub struct MorphismSearchState {
     aborted: bool,
+    result: SearchResult,
     morph_decl: String,
     edges: Vec<VizGraphEdge>,
 }
@@ -198,6 +207,19 @@ async fn load_morphism_base(state: &LdmcState) {
     //viz.add_pane( morphbase_pane );
 }
 
+#[post("/cancel")]
+async fn post_cancel(state: &State<LdmcState>) -> Redirect {
+
+    if let Some(handle) =  state.search_handle.write().unwrap().as_mut() {
+        eprintln!("abort previous search...");
+        let morphism_search_state_ptr = state.morphism_search_state.clone();
+        morphism_search_state_ptr.read().unwrap().write().unwrap().aborted = true;
+        morphism_search_state_ptr.read().unwrap().write().unwrap().result = SearchResult::Aborted;
+    }
+
+    Redirect::to(uri!("/"))
+}
+
 #[post("/request-morphism", data = "<req>")]
 async fn generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest>) -> Redirect {
     let morphism_base = state.morphism_base.clone();
@@ -209,7 +231,6 @@ async fn generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest>) ->
     if let Some(handle) =  state.search_handle.write().unwrap().as_mut() {
         eprintln!("abort previous search...");
         morphism_search_state_ptr.read().unwrap().write().unwrap().aborted = true;
-        //handle.await;
     }
 
     let search_handle = spawn_blocking({
@@ -233,6 +254,7 @@ async fn generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest>) ->
 
                 let search_state = Arc::new(RwLock::new(
                     MorphismSearchState {
+                        result: SearchResult::Searching,
                         aborted: false,
                         morph_decl: morph_decl.clone(),
                         edges: Vec::new()
@@ -264,6 +286,7 @@ async fn generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest>) ->
 
                             let mut search_state = search_state.write().unwrap();
 
+                            search_state.result = SearchResult::Success;
                             search_state.edges.clear();
                             crate::viz::search_pane::update_search_state(&mut search_state, &search);
                             morph_inst = Some(m);
@@ -273,6 +296,9 @@ async fn generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest>) ->
                             continue;
                         }
                         GraphSearchState::Err(err) => {
+                            let mut search_state = search_state.write().unwrap();
+                            search_state.result = SearchResult::Failed;
+                            eprintln!("Graph search failed.");
                             //return (Err(err), search);
                             break;
                         }
@@ -294,7 +320,9 @@ async fn generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest>) ->
                             .push((name.clone(), morph_inst));
                     }
                     None => {
-                        //eprintln!("Error: {:?}", err);
+                        //let mut search_state = search_state.write().unwrap();
+                        //search_state.result = SearchResult::Failed;
+                        eprintln!("No morphism found");
                     }
                 }
 
@@ -371,6 +399,7 @@ async fn rocket() -> _ {
         morphism_search_state: Arc::new(RwLock::new(
             Arc::new(RwLock::new(
             MorphismSearchState {
+                result: SearchResult::Searching,
             aborted: false,
             morph_decl: String::from(
                 "main : Angle ~ Degrees ~ ℝ ~ native.Float32
@@ -387,6 +416,7 @@ async fn rocket() -> _ {
             routes![
                 get_graph,
                 post_refresh_morphbase,
+                post_cancel,
                 generate_morphism,
                 output_library
             ],

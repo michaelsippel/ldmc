@@ -50,7 +50,7 @@ function updatePhysics(pane, delta_t) {
     };
 
     if (dist_sq != 0.0) {
-      let force_abs = (dist_sq - 1.0e4) / 200.0;
+      let force_abs = (dist_sq - 1.0e4) / 250.0;
       let force = {
         x: force_abs * direction.x,
         y: force_abs * direction.y,
@@ -81,7 +81,7 @@ function updatePhysics(pane, delta_t) {
           };
 
           if (dist_sq != 0.0) {
-            let force_abs = 3.0e9 / dist_sq;
+            let force_abs = 4.0e9 / dist_sq;
             force.x += force_abs * direction.x;
             force.y += force_abs * direction.y;
           }
@@ -114,6 +114,31 @@ function updatePhysics(pane, delta_t) {
     setNodePosition(nodes[i], node_data[i].pos.x, node_data[i].pos.y);
   }
 }
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function setSearchState(graph) {
+  if (graph.result === "Success") {
+    enable_codegen();
+    status = '<div class="checkmark">✔</div> found morphism path';
+  }
+  if (graph.result === "Aborted") {
+    status = '<div class="aborted" style="font-weight:bold;">✖️</div> Aborted';
+  }
+  if (graph.result === "Failed") {
+    status =
+      '<div class="aborted" style="font-weight:bold;">✖️</div> no morphism path found';
+  }
+  if (graph.result === "Searching") {
+    status =
+      '<div class="loader status"></div>\
+      <form method="post" action="/cancel">\
+        <button name="cancel">Abort</button>\
+      </form>';
+  }
+  document.getElementById("text-search-result").innerHTML = status;
+}
 
 document.addEventListener("DOMContentLoaded", async function () {
   document
@@ -132,8 +157,11 @@ document.addEventListener("DOMContentLoaded", async function () {
   curpane = document.getElementById("search-main");
 
   init_node_data_from_pane(curpane);
+  disable_codegen();
 
-  centerPane(curpane, 10000.0);
+  document.getElementById("morphdecl").addEventListener("change", function () {
+    disable_codegen();
+  });
 
   setInterval(function () {
     let now = performance.now();
@@ -149,11 +177,28 @@ document.addEventListener("DOMContentLoaded", async function () {
   let i = 0;
 
   let graph = await fetch("/graph.json").then((response) => response.json());
+  setSearchState(graph);
   let search_history = graph.edges;
   document.getElementById("morphdecl").innerHTML = graph.morph_decl;
 
-  setInterval(async function () {
-    if (i < search_history.length) {
+  centerPane(curpane, 10000.0);
+
+  while (search_history.length < 1000) {
+    while (i < search_history.length) {
+      if (i % 15 == 0 && search_history.length < 1000) {
+        graph = await fetch("/graph.json").then((response) => response.json());
+        search_history = graph.edges;
+        setSearchState(graph);
+      }
+
+      if (search_history.length >= 1000) {
+        document.getElementById("text-search-result").innerHTML =
+          '<div class="aborted" style="font-weight:bold;">✖️</div> — retrieval stopped, graph too large\
+          <form method="post" action="/cancel">\
+            <button name="cancel">Abort</button>\
+          </form>';
+      }
+
       let n = search_history[i++];
 
       if (n.Expand) {
@@ -169,17 +214,31 @@ document.addEventListener("DOMContentLoaded", async function () {
             c.psi,
           );
         }
-        document.getElementById("text-anim-count").innerHTML = `Time: ${i}`;
-        document.getElementById("text-node-count").innerHTML =
-          `${search_history.length} nodes searched`;
       }
 
       if (n.Visit) {
-        highlight_path_from(n.Visit);
+        highlight_path_from(2 * parseInt(n.Visit));
       }
-    } else {
-      graph = await fetch("/graph.json").then((response) => response.json());
-      search_history = graph.edges;
+
+      document.getElementById("text-anim-count").innerHTML =
+        `Time: ${i}/${search_history.length}`;
+
+      await sleep(250);
     }
-  }, 250);
+
+    await sleep(250);
+    graph = await fetch("/graph.json").then((response) => response.json());
+    search_history = graph.edges;
+    setSearchState(graph);
+  }
 });
+
+function disable_codegen() {
+  document.getElementById("code-gen").classList.add("greyed-out");
+  document.getElementById("get-code-button").setAttribute("disabled", "true");
+}
+
+function enable_codegen() {
+  document.getElementById("code-gen").classList.remove("greyed-out");
+  document.getElementById("get-code-button").removeAttribute("disabled");
+}

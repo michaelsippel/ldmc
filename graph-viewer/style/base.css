@@ -29,15 +29,6 @@ body.light select {
     color: #000;
 }
 
-body.light button {
-    background-color: #007acc;
-    color: white;
-}
-
-body.light button:hover {
-    background-color: #005fa3;
-}
-
 /* Dark Theme */
 body.dark {
     background: #121212;
@@ -54,13 +45,4 @@ body.dark #toolbar {
 body.dark select {
     background-color: #444;
     color: #fff;
-}
-
-body.dark button {
-    background-color: #569cd6;
-    color: white;
-}
-
-body.dark button:hover {
-    background-color: #4a90c2;
 }

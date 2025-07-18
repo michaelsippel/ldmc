@@ -311,7 +311,7 @@ function highlight_path_from(nodeId) {
           w = parseInt(w) + 1;
         }
         edges[i].setAttribute("data-visitCount", w);
-        edges[i].style.strokeWidth = 48 * sigmoid(w);
+        edges[i].style.strokeWidth = 52 * sigmoid(0.4 * w);
 
         found = true;
         break;

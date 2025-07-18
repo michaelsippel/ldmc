@@ -25,23 +25,30 @@
             </svg>
         </div>
 
-        <v id="toolbar">
+        <div id="right-toolbar" class="toolbar">
             <label id="theme">
                 <input type="checkbox" id="themeCheckbox" />
                 🌙
             </label>
+        </div>
 
-            <select id="paneSelector">
-                <option value="default" selected>(default)</option>
+        <div id="anim-control" class="toolbar">
+            <span id="text-anim-count">Time: --</span>
+        </div>
+
+        <div id="top-toolbar" class="toolbar">
+            <select id="paneSelector" onchange="updatePaneSelector();">
+                <option value="morphgraph" selected>Morphism Graph</option>
+                <option value="morphbase">Morphism Base</option>
             </select>
+        </div>
 
-            <button id="base-refresh-button" class="reload" alt="Reload Morphism Base">&#x21bb;</button>
-
-            <div id="morph-input">
-
-                <form
-                    method="post"
-                    action="/request-morphism"
+        <div id="pane-toolbar">
+            <div id="morphbase-toolbar" class="toolbar" style="display: none">
+                <button
+                    id="base-refresh-button"
+                    class="reload"
+                    alt="Reload Morphism Base"
                 >
                     &#x21bb;&#xFE0E;
                 </button>
@@ -120,7 +127,7 @@
                             </ul>
                         </div>
 
-                        <form id="morph-form" method="post">
+                        <form id="morph-form" method="post" action="/request-morphism">
                             <textarea
                                 id="morphdecl"
                                 name="morph_decl"
@@ -133,34 +140,34 @@
     `morphname` : `srcType` --> `dstType`
     where `morphname` is a valid C function name
     and `srcType`, `dstType` are Ladder-Types."
+                                autocomplete="off"
+                                autocorrect="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                            >
+                            </textarea>
+                            <button type="submit" class="custom-submit-button">
+                                ◎
+                            </button>
+                        </form>
+                    </div>
 
-                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-                    >
-                    </textarea>
-                    <input class="button" type="submit" value="◎" />
-                </form>
+                    <div id="text-search-result" class="toolbar"></div>
 
-                <div class="suggestions">
-                    Examples:
-                <ul class="examples">
-                    <li><button id="clear-morphdecl" onclick="clear_morph_decl();">(Clear)</button></li>
-                    <li><button id="example-angle" onclick="insert_angle_example();">Angle</button></li>
-                    <li><button id="example-temp1" onclick="insert_temp_example();">Temperature</button></li>
-                    <li><button id="example-temp-pt100" onclick="insert_pt100_example();">PT100</button></li>
-                    <li><button id="example-radix" onclick="insert_radix_example();">Radix</button></li>
-                    <li><button id="example-color" onclick="insert_color_example();">Color</button></li>
-                </ul>
+                    <div id="code-gen" class="toolbar greyed-out">
+                        <form method="get" action="/get-code">
+                            <button
+                                disabled
+                                class="button"
+                                type="submit"
+                                id="get-code-button"
+                            >
+                                ⚙ Get C Code
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
-
-            <div>
-                (<span id="text-anim-count">0</span>)<br/>
-                (<span id="text-node-count">no search started</span>)
-            </div>
-
-            <form method="get" action="/get-code">
-                <input class="button" type="submit" value="Get C Code" />
-            </form>
         </div>
     </body>
 </html>

@@ -94,7 +94,7 @@ body.light .cost-stat {
 .solution rect,
 .solution circle,
 line.solution {
-    stroke-width: 16;
+    stroke-width: 16px;
 }
 
 body.dark .solution rect,
