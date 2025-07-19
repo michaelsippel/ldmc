@@ -24,11 +24,11 @@ function insert_radix_example() {
     "morph_radix:\n\
     ℕ\n\
     ~ <PosInt 10 BigEndian>\n\
-    ~ [~<ValueTerminated 0>\n\
+    ~ [~<LengthPrefix native.UInt64>\n\
          <Digit 10>~Char~Ascii~native.UInt8 ]\n\
 --> ℕ\n\
     ~ <PosInt 16 BigEndian>\n\
-    ~ [~<ValueTerminated 0>\n\
+    ~ [~<LengthPrefix native.UInt64>\n\
          <Digit 16>~Char~Ascii~native.UInt8 ]";
 }
 
@@ -37,7 +37,7 @@ function insert_angle_example() {
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_angle:\n\
-    Angle ~ Degrees ~ ℝ ~ native.Float32\n\
+    Angle ~ Degrees ~ ℝ ~ native.Float64\n\
 --> Angle ~ Radians ~ ℝ ~ native.Float64";
 }
 
@@ -46,7 +46,7 @@ function insert_temp_example() {
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_temp:\n\
-    Temperature ~ Fahrenheit ~ ℝ ~ native.Float32\n\
+    Temperature ~ Fahrenheit ~ ℝ ~ native.Float64\n\
 --> Temperature ~ Celsius ~ ℝ ~ native.Float64";
 }
 
@@ -54,8 +54,8 @@ function insert_pt100_example() {
   clear_search_state();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
-    "morph_pt100:\n\
-  Temperature ~ PT100 ~ Resistance\n\
+    "morph_pt100_to_human:\n\
+    Temperature ~ PT100 ~ Resistance\n\
   ~ <WheatstoneBridge 3 4700 100 1300>\n\
   ~ Potential ~ Volts\n\
   ~ ℝ ~ <QuantizedLinear 0 1 4096>\n\
@@ -87,8 +87,8 @@ function insert_color_example() {
       ~ ℕ ~ <PosInt 256 BigEndian>\n\
       ~ [~<StaticLength 2> <Digit 256>~<ℤ_ 256>~native.UInt8 ];\n\
   }\n\
--->\n\
-  RgbaColor ~ HSV ~ { \n\
+\n\
+--> RgbaColor ~ HSV ~ { \n\
     hue: Angle ~ Turns ~ ℝ ~ native.Float32;\n\
     saturation: ℝ ~ native.Float32;\n\
     value: ℝ ~ native.Float32;\n\
@@ -101,13 +101,13 @@ function insert_energy_example() {
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_energy:\n\
-    Energy ~ Ws ~ ℝ ~ native.Float32\n\
+    Energy ~ Joule ~ ℝ ~ native.Float32\n\
 --> Energy ~ Wh\n\
     ~ ℝ\n\
-    ~ <PosInt 10 BigEndian>\n\
+    ~ <PosReal 10 BigEndian>\n\
     ~ [~<ValueTerminated 0>\n\
           <Digit 10>~Char~Ascii\n\
-          ~<Restricted 0>~native.UInt8 ]";
+          ~native.UInt8 ]";
 }
 
 function insert_month_example() {

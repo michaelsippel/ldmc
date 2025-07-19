@@ -167,8 +167,10 @@ button.custom-submit-button {
     display: inline;
 
     position: absolute;
-    top: 25%;
+    top: 50%;
     right: 22px;
+
+    margin-top: -60px;
 }
 
 button.custom-submit-button:hover {
