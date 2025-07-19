@@ -187,6 +187,30 @@ function add_type_node(pos, predId, base, target, prev_angle) {
 function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
   let contents = [];
 
+  const circle = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "circle",
+  );
+  circle.setAttribute("r", 20 + 600.0 * (1.0 - sigmoid(weight / 25.0)));
+  if (morphname === "transfer") {
+    circle.classList.add("node-bg-transfer");
+  } else {
+    circle.classList.add("node-bg-morph");
+  }
+
+  contents.push(circle);
+
+  const weightText = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "text",
+  );
+  weightText.innerHTML = `${weight}`;
+  weightText.classList.add("cost-stat");
+  weightText.setAttribute("dominant-baseline", "middle");
+  weightText.setAttribute("text-anchor", "middle");
+
+  contents.push(weightText);
+
   const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
   text.innerHTML = morphname;
   text.classList.add("morph-edge-label");
@@ -223,30 +247,6 @@ function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
 
     contents.push(sigmaText);
   }
-
-  const weightText = document.createElementNS(
-    "http://www.w3.org/2000/svg",
-    "text",
-  );
-  weightText.innerHTML = `${weight}`;
-  weightText.classList.add("cost-stat");
-  weightText.setAttribute("dominant-baseline", "middle");
-  weightText.setAttribute("text-anchor", "middle");
-
-  contents.push(weightText);
-
-  const circle = document.createElementNS(
-    "http://www.w3.org/2000/svg",
-    "circle",
-  );
-  circle.setAttribute("r", 20 + 600.0 * (1.0 - sigmoid(weight / 25.0)));
-  if (morphname === "transfer") {
-    circle.classList.add("node-bg-transfer");
-  } else {
-    circle.classList.add("node-bg-morph");
-  }
-
-  contents.push(circle);
 
   return add_node(pos, predId, contents, Math.PI);
 }
