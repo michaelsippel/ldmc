@@ -1,11 +1,15 @@
-function setTheme(mode) {
-  const themeCheckbox = document.getElementById("themeCheckbox");
+let curTheme = "light";
 
-  console.log("set theme");
+function setTheme(theme) {
+  if (theme === "dark") {
+    document.getElementById("dark-theme-button").classList.add("clicked");
+  } else {
+    document.getElementById("dark-theme-button").classList.remove("clicked");
+  }
   document.body.classList.remove("light", "dark");
-  document.body.classList.add(mode);
-  themeCheckbox.checked = mode === "dark";
-  localStorage.setItem("theme", mode);
+  document.body.classList.add(theme);
+  curTheme = theme;
+  localStorage.setItem("theme", theme);
 }
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -19,9 +23,4 @@ document.addEventListener("DOMContentLoaded", function () {
     ).matches;
     setTheme(prefersDark ? "dark" : "light");
   }
-
-  const themeCheckbox = document.getElementById("themeCheckbox");
-  themeCheckbox.addEventListener("change", () => {
-    setTheme(themeCheckbox.checked ? "dark" : "light");
-  });
 });

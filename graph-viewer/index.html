@@ -8,6 +8,7 @@
         <script src="script/pane.js"></script>
         <script src="script/morphism_graph.js"></script>
         <script src="script/physics.js"></script>
+        <script src="script/anim_control.js"></script>
         <script src="script/examples.js"></script>
         <link rel="stylesheet" href="style/base.css" />
         <link rel="stylesheet" href="style/toolbar.css" />
@@ -32,15 +33,39 @@
             </svg>
         </div>
 
-        <div id="right-toolbar" class="toolbar">
-            <label id="theme">
-                <input type="checkbox" id="themeCheckbox" />
-                🌙
-            </label>
-        </div>
-
-        <div id="anim-control" class="toolbar">
-            <span id="text-anim-count">Time: --</span>
+        <div id="right-toolbar">
+            <div id="anim-control" class="toolbar">
+                <button
+                    id="dark-theme-button"
+                    title="Dark Mode"
+                    onclick="toggle_theme();"
+                >
+                    🌙&#xFE0E;
+                </button>
+                <button
+                    id="enable-physics-button"
+                    title="Enable Physics"
+                    class="clicked"
+                    onclick="toggle_physics();"
+                >
+                    ⏧&#xFE0E;
+                </button>
+                <button
+                    id="reset-graph-button"
+                    title="Reset Graph"
+                    onclick="reset_graph();"
+                >
+                    ⏹&#xFE0E;
+                </button>
+                <button
+                    id="play-pause-button"
+                    title="Play/Pause"
+                    onclick="toggle_animation();"
+                >
+                    ⏸&#xFE0E;
+                </button>
+                <span id="text-anim-count">Time: --</span>
+            </div>
         </div>
 
         <div id="top-toolbar" class="toolbar">
@@ -156,24 +181,30 @@
                         </form>
                         <button
                             class="custom-submit-button"
+                            title="Search Morphism"
                             onclick="submitSearchRequest();"
                         >
-                            ◎
+                            ◎&#xFE0E;
                         </button>
                     </div>
 
-                    <div id="text-search-result" class="toolbar"></div>
+                    <div class="toolbar" style="display: block">
+                        <div
+                            id="text-search-result"
+                            style="display: inline-block"
+                        ></div>
 
-                    <div id="code-gen" class="toolbar greyed-out">
-                        <button
-                            disabled
-                            class="button"
-                            type="submit"
-                            id="get-code-button"
-                            onclick="get_code();"
-                        >
-                            ⚙ Get C Code
-                        </button>
+                        <div id="code-gen" class="greyed-out">
+                            <button
+                                disabled
+                                class="button"
+                                type="submit"
+                                id="get-code-button"
+                                onclick="get_code();"
+                            >
+                                ⚙&#xFE0E; Get C Code
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

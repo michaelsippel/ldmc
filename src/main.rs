@@ -243,7 +243,7 @@ async fn post_generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest
 
                 let mut start_idx = 0;
 
-                while !request.read().unwrap().morphism_search_state.aborted && i < 1000 {
+                while !request.read().unwrap().morphism_search_state.aborted && i < 2000 {
                     if i % 100 == 0 {
                         eprintln!("{} nodes", search.history.len());
                         let mut search_data = &mut request.write().unwrap();

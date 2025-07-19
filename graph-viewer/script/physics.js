@@ -4,14 +4,21 @@ let layout_info = [];
 let base_url = "/ldmc/ji0taPhi";
 
 function reset_graph() {
-  document.getElementById("text-anim-count").innerHTML = "--";
   document.getElementById("nodes").innerHTML = "";
   document.getElementById("edges").innerHTML = "";
 
   node_data = [];
   layout_info = [];
 
-  setSearchState(null);
+  graphAnimPaused = true;
+  chunkId = 0;
+  stepId = 0;
+  chunkOff = 0;
+
+  fetchGraphStatus(currentRequestId);
+
+  document.getElementById("play-pause-button").innerHTML = "⏵";
+  document.getElementById("play-pause-button").classList.remove("clicked");
 }
 
 function init_node_data_from_pane(pane) {
@@ -138,11 +145,17 @@ function setSearchState(graph) {
   let status = "unknown status";
   if (graph == null) {
     status = "Click ◎ to search for morphism path...";
+    document.getElementById("text-search-result").classList.add("suggestion");
     document.getElementById("text-search-result").innerHTML = status;
     last_result = "waitForRequest";
 
     graphAnimPaused = true;
+
+    document.getElementById("text-anim-count").innerHTML = `Time: --/--`;
   } else {
+    document
+      .getElementById("text-search-result")
+      .classList.remove("suggestion");
     if (graph.result != last_result) {
       if (graph.result === "Success") {
         enable_codegen();
@@ -150,11 +163,11 @@ function setSearchState(graph) {
       }
       if (graph.result === "Aborted") {
         status =
-          '<div class="aborted" style="font-weight:bold;">🗙</div> Aborted';
+          '<div class="aborted" style="font-weight:bold;">🗙</div> aborted';
       }
       if (graph.result === "Timeout") {
         status =
-          '<div class="aborted" style="font-weight:bold;">🗙</div> timout reached';
+          '<div class="aborted" style="font-weight:bold;">🗙</div> timeout reached';
       }
       if (graph.result === "Failed") {
         status =
@@ -168,28 +181,32 @@ function setSearchState(graph) {
       last_result = graph.result;
       document.getElementById("text-search-result").innerHTML = status;
     }
+
+    document.getElementById("text-anim-count").innerHTML =
+      `Time: ${stepId}/${graph.n_steps + 1}`;
   }
 }
 
 async function fetchGraphStatus(reqId) {
-  graphStatus = await fetch(`${base_url}/morphism-graph/${reqId}`).then(
-    (response) => response.json(),
-  );
-  setSearchState(graphStatus);
-  return graphStatus;
+  if (reqId) {
+    graphStatus = await fetch(`${base_url}/morphism-graph/${reqId}`).then(
+      (response) => response.json(),
+    );
+    setSearchState(graphStatus);
+    return graphStatus;
+  }
 }
 
 let graphAnimPaused = false;
+let chunkId = 0;
+let stepId = 0;
+let chunkOff = 0;
+
 async function loadGraphFromRequest(reqId) {
-  let chunkId = 0;
+  document.getElementById("play-pause-button").innerHTML = "⏸";
+  document.getElementById("play-pause-button").classList.add("clicked");
 
-  let stepId = 0;
-  let chunkOff = 0;
-
-  setSearchState(null);
   await sleep(250);
-  centerPane(curpane, 10000.0);
-
   graph = await fetchGraphStatus(reqId);
 
   graphAnimPaused = false;
@@ -240,11 +257,10 @@ async function loadGraphFromRequest(reqId) {
           highlight_path_from(2 * parseInt(n.Visit));
         }
 
-        document.getElementById("text-anim-count").innerHTML =
-          `Time: ${stepId}/${graph.n_steps}`;
-
         stepId++;
         chunkOff++;
+        document.getElementById("text-anim-count").innerHTML =
+          `Time: ${stepId}/${graph.n_steps + 1}`;
 
         await sleep(250);
       }
@@ -255,6 +271,10 @@ async function loadGraphFromRequest(reqId) {
 
     graph = await fetchGraphStatus(reqId);
   }
+
+  document.getElementById("play-pause-button").innerHTML = "⏵";
+  document.getElementById("play-pause-button").classList.remove("clicked");
+  graphAnimPaused = true;
 
   console.log("finished graph buildup sucessfully");
 }
@@ -316,7 +336,9 @@ document.addEventListener("DOMContentLoaded", async function () {
     //console.log(delta_t);
     elapsed_since = now;
 
-    updatePhysics(curpane, delta_t);
+    if (physicsActive) {
+      updatePhysics(curpane, delta_t);
+    }
     updateAllEdges();
   }, 16);
 });
