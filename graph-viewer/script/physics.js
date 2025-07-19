@@ -50,7 +50,7 @@ function updatePhysics(pane, delta_t) {
     };
 
     if (dist_sq != 0.0) {
-      let force_abs = (dist_sq - 1.0e4) / 250.0;
+      let force_abs = (dist_sq - 1.0e4) / 200.0;
       let force = {
         x: force_abs * direction.x,
         y: force_abs * direction.y,
@@ -81,7 +81,7 @@ function updatePhysics(pane, delta_t) {
           };
 
           if (dist_sq != 0.0) {
-            let force_abs = 4.0e9 / dist_sq;
+            let force_abs = 2.0e9 / dist_sq;
             force.x += force_abs * direction.x;
             force.y += force_abs * direction.y;
           }

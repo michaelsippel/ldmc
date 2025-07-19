@@ -90,7 +90,7 @@ pub fn update_search_state(
                     expansion.push(
                         crate::VizNodeDesc {
                             morphname: label,
-                            weight: node.0.get_weight_step(),
+                            weight: node.0.get_weight() + node.0.est_remain(&search.goal),
                             psi: ψ_str,
                             sigma: σ_str,
                             base: String::from("A"),

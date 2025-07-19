@@ -216,9 +216,8 @@ function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
     "http://www.w3.org/2000/svg",
     "text",
   );
-  weightText.innerHTML = `Weight : ${weight}`;
+  weightText.innerHTML = `${weight}`;
   weightText.classList.add("cost-stat");
-  weightText.setAttribute("transform", "translate(0.0, 300.0)");
   weightText.setAttribute("dominant-baseline", "middle");
   weightText.setAttribute("text-anchor", "middle");
 
@@ -226,7 +225,7 @@ function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
     "http://www.w3.org/2000/svg",
     "circle",
   );
-  circle.setAttribute("r", 30 + 0.5 * weight);
+  circle.setAttribute("r", 20 + 600.0 * (1.0 - sigmoid(weight / 25.0)));
   if (morphname === "transfer") {
     circle.classList.add("node-bg-transfer");
   } else {

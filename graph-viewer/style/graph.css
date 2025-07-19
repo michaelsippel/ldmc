@@ -83,10 +83,16 @@ line.arrow {
 body.dark .cost-stat {
     font-size: 48px;
     fill: #9cdcfe;
+    stroke: black;
+    stroke-width: 1px;
+    font-size: 72px;
 }
 body.light .cost-stat {
     font-size: 48px;
-    fill: slateblue;
+    fill: whitesmoke;
+    stroke: black;
+    stroke-width: 1px;
+    font-size: 72px;
 }
 
 /* highlightings */
