@@ -124,11 +124,11 @@ function setSearchState(graph) {
     status = '<div class="checkmark">✔</div> found morphism path';
   }
   if (graph.result === "Aborted") {
-    status = '<div class="aborted" style="font-weight:bold;">✖️</div> Aborted';
+    status = '<div class="aborted" style="font-weight:bold;">🗙</div> Aborted';
   }
   if (graph.result === "Failed") {
     status =
-      '<div class="aborted" style="font-weight:bold;">✖️</div> no morphism path found';
+      '<div class="aborted" style="font-weight:bold;">🗙</div> no morphism path found';
   }
   if (graph.result === "Searching") {
     status =
@@ -183,7 +183,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   centerPane(curpane, 10000.0);
 
-  while (search_history.length < 1000) {
+  while (search_history.length < 1000 && i < search_history.length) {
     while (i < search_history.length) {
       if (i % 15 == 0 && search_history.length < 1000) {
         graph = await fetch("/graph.json").then((response) => response.json());
@@ -193,7 +193,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
       if (search_history.length >= 1000) {
         document.getElementById("text-search-result").innerHTML =
-          '<div class="aborted" style="font-weight:bold;">✖️</div> — retrieval stopped, graph too large\
+          '<div class="aborted" style="font-weight:bold;">🗙</div> — retrieval stopped, graph too large\
           <form method="post" action="/cancel">\
             <button name="cancel">Abort</button>\
           </form>';
