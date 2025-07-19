@@ -196,7 +196,7 @@ function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
     "http://www.w3.org/2000/svg",
     "text",
   );
-  psiText.innerHTML = `ψ = ${psi}`;
+  psiText.innerHTML = psi;
   psiText.classList.add("cost-stat");
   psiText.setAttribute("transform", "translate(0.0, -250.0)");
   psiText.setAttribute("dominant-baseline", "middle");
@@ -206,7 +206,7 @@ function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
     "http://www.w3.org/2000/svg",
     "text",
   );
-  sigmaText.innerHTML = `σ = ${sigma}`;
+  sigmaText.innerHTML = sigma;
   sigmaText.classList.add("cost-stat");
   sigmaText.setAttribute("transform", "translate(0.0, 200.0)");
   sigmaText.setAttribute("dominant-baseline", "middle");

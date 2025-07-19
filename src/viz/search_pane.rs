@@ -54,23 +54,27 @@ pub fn update_search_state(
                 for node in children.iter() {
                     let n = node.0.read().unwrap();
 
-                    let mut σ_str = "{".to_string();
+                    let mut σ_str = String::new();
 
-                    for (v,t) in n.ctx.0.read().unwrap().σ.iter() {
-                        σ_str.push_str(&format!("{} -> {}",
-                            n.ctx.get_varname(*v).unwrap_or("??".into()),
-                            unparse_type_to_svg(&mut n.ctx.clone(), &t)));
+                    if n.ctx.0.read().unwrap().σ.len() > 0 {
+                        σ_str.push_str("σ = {");
+
+                        for (v,t) in n.ctx.0.read().unwrap().σ.iter() {
+                            σ_str.push_str(&format!("{} -> {}",
+                                n.ctx.get_varname(*v).unwrap_or("??".into()),
+                                unparse_type_to_svg(&mut n.ctx.clone(), &t)));
+                        }
+
+                        σ_str.push_str("}");
                     }
-
-                    σ_str.push_str("}");
 
                     let ψ_str =
                         if n.ψ.is_empty() {
-                            "ε".into()
+                            String::new()
                         } else {
                             let mut ψ = n.ψ.clone();
                             ψ.apply_subst(&n.ctx);
-                            unparse_type_to_svg(&mut n.ctx.clone(), &ψ)
+                            format!("ψ = {}",unparse_type_to_svg(&mut n.ctx.clone(), &ψ))
                         };
 
                     //let node_id = format!("{}-{}", self.nameprefix, n.id);
