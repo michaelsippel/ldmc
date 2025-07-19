@@ -150,8 +150,8 @@ button.custom-submit-button {
     display: inline;
 
     position: absolute;
-    top: 20px;
-    right: 10px;
+    top: 25%;
+    right: 22px;
 }
 
 button.custom-submit-button:hover {
@@ -172,8 +172,8 @@ button:hover {
     border: 16px solid #f3f3f3;
     border-top: 16px solid #3498db;
     border-radius: 50%;
-    width: 40px;
-    height: 40px;
+    width: 20px;
+    height: 20px;
     -webkit-animation: spin 2s linear infinite; /* Safari */
     animation: spin 2s linear infinite;
 }

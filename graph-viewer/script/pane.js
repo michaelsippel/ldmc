@@ -180,13 +180,7 @@ function setPane(paneid) {
 
 document.addEventListener("DOMContentLoaded", function () {
   curpane = document.getElementById("search-main");
-  //centerPane(curpane, document.targetWidth);
   setupEventListenersForPane(curpane);
-
-  //document.getElementById("paneSelector").value = "morphism-base";
-  //document.getElementById("paneSelector").addEventListener("change", function () {
-  //  setPane(this.value);
-  //});
 });
 
 function updatePaneSelector() {

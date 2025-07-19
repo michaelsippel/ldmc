@@ -7,30 +7,40 @@ use laddertypes::{unparser::*, AddressingMode, Context, ContextPtr, EnumVariant,
 
 use crate::morphism::LdmcPrimMorph;
 use crate::viz::{type_to_svg, unparse_type_to_svg};
-use crate::LdmcState;
+use crate::{LdmcState, MorphismSearchChunk};
 
 
 pub fn update_search_state(
-    search_state: &mut crate::MorphismSearchState,
+    start_idx : usize,
+    search_data: &mut Vec< MorphismSearchChunk >,
     search: &GraphSearch<LdmcPrimMorph>
-) {
-    search_state.edges.push(
-        crate::VizGraphEdge::Expand {
-            predId: None,
-            children: vec![
-                crate::VizNodeDesc {
-                    morphname: "".into(),
-                    weight: 0,
-                    psi: "".into(),
-                    sigma: "".into(),
-                    base: String::from("A"),
-                    target: unparse_type_to_svg(&mut search.Γ.clone(), &search.goal.src_type)
-                }
-            ]
-        }
-    );
+) ->usize {
+    let mut chunk = search_data.pop().unwrap_or(MorphismSearchChunk{edges:Vec::new()}).edges;
+    if start_idx == 0 && search.history.len() > 0 {
+        chunk.push(
+            crate::VizGraphEdge::Expand {
+                predId: None,
+                children: vec![
+                    crate::VizNodeDesc {
+                        morphname: "".into(),
+                        weight: 0,
+                        psi: "".into(),
+                        sigma: "".into(),
+                        base: String::from("A"),
+                        target: unparse_type_to_svg(&mut search.Γ.clone(), &search.goal.src_type)
+                    }
+                ]
+            }
+        );
+    }
 
-    for entry in search.history.iter() {
+    for i in start_idx .. search.history.len() {
+        let entry = &search.history[i];
+
+        if chunk.len() >= 15 {
+            search_data.push(MorphismSearchChunk { edges: chunk });
+            chunk = Vec::new();
+        }
 
         match entry {
             laddertypes::GraphHistEntry::Expand { parent, children } => {
@@ -98,14 +108,14 @@ pub fn update_search_state(
                         }
                     )
                 }
-                search_state.edges.push(
+                chunk.push(
                     crate::VizGraphEdge::Expand { predId,
                         children: expansion
                     }
                 );
             },
             laddertypes::GraphHistEntry::Visit(search_node_ptr) => {
-                search_state.edges.push(
+                chunk.push(
                     crate::VizGraphEdge::Visit(search_node_ptr.0.read().unwrap().id)
                 );
 
@@ -132,5 +142,11 @@ pub fn update_search_state(
             },
         }
     }
+
+    if chunk.len() > 0 {
+        search_data.push(MorphismSearchChunk { edges: chunk });
+    }
+
+    search.history.len()
 }
 

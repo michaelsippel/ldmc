@@ -25,11 +25,7 @@ use {
     },
     serde::{Deserialize, Serialize},
     std::{
-        collections::HashMap,
-        fs::File,
-        io::Write,
-        path::PathBuf,
-        sync::{Arc, RwLock},
+        collections::HashMap, fs::File, io::Write, path::PathBuf, sync::{Arc, RwLock}
     },
     tiny_ansi::TinyAnsi,
     walkdir::WalkDir,
@@ -54,17 +50,20 @@ struct Args {
     serve: Option<String>,
 }
 
+struct LdmcRequestState {
+    morphism_search_state: MorphismSearchState,
+    morphism_search_data: Vec<MorphismSearchChunk>,
+    search_handle: Option<std::thread::JoinHandle<()>>,
+    instances: Vec<(String, MorphismInstance<LdmcPrimMorph>)>,
+}
+
 struct LdmcState {
     args: Args,
     ctx: ContextPtr,
     morphism_base: Arc<RwLock<MorphismBase<LdmcPrimMorph>>>,
     morphbase_cache: Arc<RwLock<MorphBaseCache>>,
-
-    // session state
-    morphism_search_state: Arc<RwLock<  Arc<RwLock<MorphismSearchState>> >>,
-    instances: Arc<RwLock<Vec<(String, MorphismInstance<LdmcPrimMorph>)>>>,
-
-    search_handle: Arc<RwLock< Option<JoinHandle<()>> >>,
+    requests: Arc<RwLock< HashMap< usize, Arc<RwLock< LdmcRequestState >> > >>,
+    next_req_id: Arc<RwLock< usize >>,
 }
 
 struct MorphBaseCache {
@@ -97,7 +96,7 @@ pub enum VizGraphEdge {
     Visit( u64 ),
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone,PartialEq, Eq)]
 enum SearchResult {
     Searching,
     Failed,
@@ -105,23 +104,257 @@ enum SearchResult {
     Success
 }
 
+impl LdmcRequestState {
+    pub fn new() -> Self {
+        LdmcRequestState {
+            instances: Vec::new(),
+            morphism_search_state: MorphismSearchState {
+                    result: SearchResult::Searching,
+                    aborted: false,
+                    morph_decl: String::new(),
+                    n_steps: 0,
+                    n_chunks: 0,
+            },
+            morphism_search_data: Vec::new(),
+            search_handle: None
+        }
+    }
+}
+
 #[derive(Serialize, Clone)]
 pub struct MorphismSearchState {
     aborted: bool,
     result: SearchResult,
     morph_decl: String,
-    edges: Vec<VizGraphEdge>,
+    n_steps: usize,
+    n_chunks: usize,
 }
 
-#[get("/graph.json")]
-fn get_graph(state: &State<LdmcState>) -> Json<MorphismSearchState> {
-    Json(state.morphism_search_state.read().unwrap().read().unwrap().clone())
+#[derive(Serialize, Clone)]
+pub struct MorphismSearchChunk {
+    edges: Vec<VizGraphEdge>,
 }
 
 #[post("/refresh-morphismbase")]
 async fn post_refresh_morphbase(state: &State<LdmcState>) {
     load_morphism_base(state);
 }
+
+#[get("/morphism-graph/<req>")]
+fn get_graph_status(state: &State<LdmcState>, req: usize) -> Result< Json<MorphismSearchState>, String > {
+    if let Some(r) = state.requests.read().unwrap().get(&req) {
+        Ok(Json(r.read().unwrap().morphism_search_state.clone()))
+    } else {
+        Err(format!("invalid request id {}", req))
+    }
+}
+
+#[get("/morphism-graph/<req>/<chunk>")]
+fn get_graph_data(state: &State<LdmcState>, req: usize, chunk: usize) -> Result< Json<MorphismSearchChunk>, String > {
+    if let Some(r) = state.requests.read().unwrap().get(&req) {
+        let data = &r.read().unwrap().morphism_search_data;
+        if chunk < data.len() {
+            Ok(Json(data[chunk].clone()))
+        } else {
+            Err(format!("invalid chunk {}", chunk))
+        }
+    } else {
+        Err(format!("invalid request id {}", req))
+    }
+}
+
+#[post("/abort/<req>")]
+async fn post_abort(state: &State<LdmcState>, req: usize) -> Redirect {
+    if let Some(r) = state.requests.read().unwrap().get(&req) {
+        eprintln!("abort request {}...", req);
+        let morphism_search_state = &mut r.write().unwrap().morphism_search_state;
+
+        if morphism_search_state.result == SearchResult::Searching {
+            morphism_search_state.aborted = true;
+            morphism_search_state.result = SearchResult::Aborted;
+        }
+    } else {
+        eprintln!("invalid request id {}", req);
+    }
+
+    Redirect::to(uri!("/"))
+}
+
+#[post("/request-morphism", data = "<req>")]
+async fn post_generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest>) -> String {
+
+    // set up request
+    let mut next_req_id = state.next_req_id.write().unwrap();
+    let req_id = *next_req_id;
+    *next_req_id += 1;
+
+
+    eprintln!("create request id {}", req_id);
+
+    let request = Arc::new(RwLock::new(LdmcRequestState::new()));
+
+    state.requests.write().unwrap().insert(  req_id,  request.clone() );
+
+    let morphism_base = state.morphism_base.clone();
+    let ctx = state.ctx.clone();
+    let morph_decl = req.morph_decl.clone();
+
+    // todo: abort last morphism of current session before starting a new.
+
+    let search_handle = std::thread::spawn({
+        let request = request.clone();
+        move || {
+            eprintln!("requst thread strarted... try to lock morphism base");
+            eprintln!("request {}", morph_decl);
+
+            let morphism_base = morphism_base.read().unwrap().clone();
+            let morph_graph = MorphismGraph::new(morphism_base.clone());
+            use chumsky::Parser;
+            if let Ok((name, src_type, dst_type)) =
+                morphism_type_parser(ctx.clone()).parse(morph_decl.as_str())
+            {
+                let goal = MorphismType {
+                    Γ: Vec::new(),
+                    bounds: vec![],
+                    src_type,
+                    dst_type,
+                };
+
+                let mut morph_inst : Option<MorphismInstance<LdmcPrimMorph>> = None;
+
+                let Γ = ctx.scope(AddressingMode::StackUp);
+                eprintln!("Start search (Γ={})", Γ.get_ctxname());
+                let mut i = 0;
+                let mut search = GraphSearch::<LdmcPrimMorph>::new(Γ, goal);
+
+                let mut start_idx = 0;
+
+                while !request.read().unwrap().morphism_search_state.aborted {
+                    if i % 100 == 0 {
+                        eprintln!("{} nodes", search.history.len());
+                        let mut search_data = &mut request.write().unwrap();
+                        start_idx = crate::viz::search_pane::update_search_state(start_idx, &mut search_data.morphism_search_data, &search);
+                        search_data.morphism_search_state.n_steps = start_idx;
+                        search_data.morphism_search_state.n_chunks = search_data.morphism_search_data.len();
+                    }
+                    i += 1;
+                    match search.advance(&morphism_base) {
+                        GraphSearchState::Solved(m) => {
+                            eprintln!("finished with {} nodes", search.history.len());
+
+                            {
+                                let search_state = &mut request.write().unwrap().morphism_search_state;
+                                search_state.result = SearchResult::Success;
+                            }
+                            {
+                                let mut search_data = &mut request.write().unwrap();
+                                start_idx = crate::viz::search_pane::update_search_state(start_idx, &mut search_data.morphism_search_data, &search);
+                                search_data.morphism_search_state.n_steps = start_idx;
+                                search_data.morphism_search_state.n_chunks = search_data.morphism_search_data.len();
+                            }
+
+                            morph_inst = Some(m);
+                            break;
+                        }
+                        GraphSearchState::Continue => {
+                            continue;
+                        }
+                        GraphSearchState::Err(err) => {
+                            eprintln!("Graph search failed.");
+                            let search_state = &mut request.write().unwrap().morphism_search_state;
+                            search_state.result = SearchResult::Failed;
+                            //return (Err(err), search);
+                            break;
+                        }
+                    }
+                }
+
+                match morph_inst {
+                    Some(morph_inst) => {
+                        eprintln!("===========");
+                        eprintln!("{}", morph_inst.pretty(&ctx));
+                        eprintln!("===========");
+
+                        //viz.add_module(name.clone());
+                        //viz.add_morph_inst(name.clone(), morph_inst.clone(), state.ctx.clone());
+
+                        request
+                            .write()
+                            .unwrap()
+                            .instances
+                            .push((name.clone(), morph_inst));
+                    }
+                    None => {
+                        //let mut search_state = search_state.write().unwrap();
+                        //search_state.result = SearchResult::Failed;
+                        eprintln!("No morphism found");
+                    }
+                }
+
+                let search_name = format!("search-{}", name);
+                //viz.add_module(search_name.clone());
+                //viz.add_search_graph(ctx.clone(), search_name, &search);
+            }
+        }
+    });
+
+    request.write().unwrap().search_handle = Some(search_handle);
+
+    format!("{}", req_id)
+}
+
+/*
+async fn output_html(
+
+) -> &'static str {
+    let state = request.rocket().state::<LdmcState>();
+    if let Some(html_path) = state.args.html {
+        let html_src = viz.into_html(&mut ctx, vec![
+            PathBuf::from_str("file:///home/micha/projects/syntaxAlchemist/ldmc/example-layout.csv").unwrap()
+        ]);
+        let mut output = std::fs::File::create(html_path).expect("couldnt open file");
+        write!(output, "{}", html_src);
+        "Ok"
+    } else {
+        "Missing output arg!"
+    }
+}
+*/
+
+#[get("/get-code/<req>")]
+async fn output_library(state: &State<LdmcState>, req: usize) -> String {
+    let mbc = state.morphbase_cache.read().unwrap();
+
+    if let Some(request) = state.requests.read().unwrap().get(&req) {
+        let mut r = request.write().unwrap();
+
+        if r.instances.len() > 0 {
+            let c_source = crate::c_gen::gen_lib::generate_lib(
+                &state.ctx,
+                mbc.include_blocks.clone(),
+                mbc.include_dependencies.clone(),
+                r.instances.clone(),
+            )
+            .expect("failed to generate library");
+
+            if let Some(out_path) = state.args.output.as_ref() {
+                let mut file = std::fs::File::create(out_path).expect("failed to open output file");
+                file.write_all(c_source.as_bytes())
+                    .expect("failed to write output file");
+            } else {
+                println!("{}", c_source);
+            }
+            String::from(c_source)
+        } else {
+            eprintln!("No instances");
+            String::from("no instances")
+        }
+    } else {
+        format!("invalid request id {}", req)
+    }
+}
+
+
 
 async fn load_morphism_base(state: &LdmcState) {
     let mut mb = state.morphism_base.write().unwrap();
@@ -387,26 +620,15 @@ async fn output_library(state: &State<LdmcState>) -> String {
 async fn rocket() -> _ {
     let ctx = Context::new();
     let state = LdmcState {
-        search_handle: Arc::new(RwLock::new(None)),
         args: Args::parse(),
         ctx: ctx.clone(),
         morphism_base: Arc::new(RwLock::new(MorphismBase::new(ctx))),
-        instances: Arc::new(RwLock::new(Vec::new())),
         morphbase_cache: Arc::new(RwLock::new(MorphBaseCache {
             include_blocks: Vec::new(),
             include_dependencies: HashMap::new(),
         })),
-        morphism_search_state: Arc::new(RwLock::new(
-            Arc::new(RwLock::new(
-            MorphismSearchState {
-                result: SearchResult::Searching,
-            aborted: false,
-            morph_decl: String::from(
-                "main : Angle ~ Degrees ~ ℝ ~ native.Float32
-    --> Angle ~ Radians ~ ℝ ~ native.Float64",
-            ),
-            edges: Vec::new(),
-        })))),
+        requests: Arc::new(RwLock::new(HashMap::new())),
+        next_req_id: Arc::new(RwLock::new(111)),
     };
     //rocket::execute(load_morphism_base(state));
     rocket::build()
@@ -414,10 +636,11 @@ async fn rocket() -> _ {
         .mount(
             "/",
             routes![
-                get_graph,
+                get_graph_status,
+                get_graph_data,
                 post_refresh_morphbase,
-                post_cancel,
-                generate_morphism,
+                post_abort,
+                post_generate_morphism,
                 output_library
             ],
         )

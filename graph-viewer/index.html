@@ -127,7 +127,7 @@
                             </ul>
                         </div>
 
-                        <form id="morph-form" method="post" action="/request-morphism">
+                        <form id="morph-form" method="post">
                             <textarea
                                 id="morphdecl"
                                 name="morph_decl"
@@ -145,30 +145,33 @@
                                 autocapitalize="off"
                                 spellcheck="false"
                                 onchange="clear_search_state();"
-                            >
-                            </textarea>
-                            <button type="submit" class="custom-submit-button">
-                                ◎
-                            </button>
+                            ></textarea>
                         </form>
+                        <button
+                            class="custom-submit-button"
+                            onclick="submitSearchRequest();"
+                        >
+                            ◎
+                        </button>
                     </div>
 
                     <div id="text-search-result" class="toolbar"></div>
 
                     <div id="code-gen" class="toolbar greyed-out">
-                        <form method="get" action="/get-code">
-                            <button
-                                disabled
-                                class="button"
-                                type="submit"
-                                id="get-code-button"
-                            >
-                                ⚙ Get C Code
-                            </button>
-                        </form>
+                        <button
+                            disabled
+                            class="button"
+                            type="submit"
+                            id="get-code-button"
+                            onclick="get_code();"
+                        >
+                            ⚙ Get C Code
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
+
+        <div id="code-preview"></div>
     </body>
 </html>

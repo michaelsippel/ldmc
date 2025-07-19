@@ -37,3 +37,6 @@ function getCanvasTransform(canvasGroup) {
 function getCanvasScale(canvasGroup) {
   return getCanvasTransform(canvasGroup).scale;
 }
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}

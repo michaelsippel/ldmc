@@ -1,6 +1,17 @@
 let node_data = [];
 let layout_info = [];
 
+function reset_graph() {
+  document.getElementById("text-anim-count").innerHTML = "--";
+  document.getElementById("nodes").innerHTML = "";
+  document.getElementById("edges").innerHTML = "";
+
+  node_data = [];
+  layout_info = [];
+
+  setSearchState(null);
+}
+
 function init_node_data_from_pane(pane) {
   let nodes = pane.querySelectorAll(".node");
   nodes.forEach((node) => {
@@ -114,30 +125,160 @@ function updatePhysics(pane, delta_t) {
     setNodePosition(nodes[i], node_data[i].pos.x, node_data[i].pos.y);
   }
 }
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+
+let currentSearchState = null;
+
+let last_result = null;
 
 function setSearchState(graph) {
-  if (graph.result === "Success") {
-    enable_codegen();
-    status = '<div class="checkmark">✔</div> found morphism path';
+  currentSearchState = graph;
+
+  let status = "unknown status";
+  if (graph == null) {
+    status = "Click ◎ to search for morphism path...";
+    document.getElementById("text-search-result").innerHTML = status;
+    last_result = "waitForRequest";
+
+    graphAnimPaused = true;
+  } else {
+    if (graph.result != last_result) {
+      if (graph.result === "Success") {
+        enable_codegen();
+        status = '<div class="checkmark">✔</div> found morphism path';
+      }
+      if (graph.result === "Aborted") {
+        status =
+          '<div class="aborted" style="font-weight:bold;">🗙</div> Aborted';
+      }
+      if (graph.result === "Failed") {
+        status =
+          '<div class="aborted" style="font-weight:bold;">🗙</div> no morphism path found';
+      }
+      if (graph.result === "Searching") {
+        status =
+          '<div class="loader status"></div>\
+      <button name="cancel" onclick="abortRequest(currentRequestId);">Abort</button>';
+      }
+      last_result = graph.result;
+      document.getElementById("text-search-result").innerHTML = status;
+    }
   }
-  if (graph.result === "Aborted") {
-    status = '<div class="aborted" style="font-weight:bold;">🗙</div> Aborted';
+}
+
+async function fetchGraphStatus(reqId) {
+  graphStatus = await fetch(`/morphism-graph/${reqId}`).then((response) =>
+    response.json(),
+  );
+  setSearchState(graphStatus);
+  return graphStatus;
+}
+
+let graphAnimPaused = false;
+async function loadGraphFromRequest(reqId) {
+  let chunkId = 0;
+
+  let stepId = 0;
+  let chunkOff = 0;
+
+  setSearchState(null);
+  await sleep(250);
+  centerPane(curpane, 10000.0);
+
+  graph = await fetchGraphStatus(reqId);
+
+  graphAnimPaused = false;
+  while (stepId < graph.n_steps || graph.result === "Searching") {
+    console.log("try to get chunk ... ");
+
+    if (chunkOff == 15) {
+      chunkOff = 0;
+      chunkId++;
+    }
+
+    if (chunkId < graph.n_chunks) {
+      let chunk = await fetch(`/morphism-graph/${reqId}/${chunkId}`).then(
+        (response) => response.json(),
+      );
+
+      if (!chunk) {
+        // wait for chunk to be ready
+        await sleep(250);
+        continue;
+      }
+
+      console.log(`got chunk ${chunkId}..`);
+      while (chunkOff < chunk.edges.length) {
+        if (graphAnimPaused) {
+          return;
+        }
+
+        console.log(`add step ${stepId}`);
+        let n = chunk.edges[chunkOff];
+
+        if (n.Expand) {
+          for (let j = 0; j < n.Expand.children.length; j++) {
+            let c = n.Expand.children[j];
+            let nodeId = add_type_and_morph(
+              n.Expand.predId,
+              c.morphname,
+              c.weight,
+              c.base,
+              c.target,
+              c.sigma,
+              c.psi,
+            );
+          }
+        }
+
+        if (n.Visit) {
+          highlight_path_from(2 * parseInt(n.Visit));
+        }
+
+        document.getElementById("text-anim-count").innerHTML =
+          `Time: ${stepId}/${graph.n_steps}`;
+
+        stepId++;
+        chunkOff++;
+
+        await sleep(250);
+      }
+    } else {
+      // wait for chunk to be ready
+      await sleep(250);
+    }
+
+    graph = await fetchGraphStatus(reqId);
   }
-  if (graph.result === "Failed") {
-    status =
-      '<div class="aborted" style="font-weight:bold;">🗙</div> no morphism path found';
-  }
-  if (graph.result === "Searching") {
-    status =
-      '<div class="loader status"></div>\
-      <form method="post" action="/cancel">\
-        <button name="cancel">Abort</button>\
-      </form>';
-  }
-  document.getElementById("text-search-result").innerHTML = status;
+
+  console.log("finished graph buildup sucessfully");
+}
+
+currentRequestId = null;
+
+function abortRequest(reqId) {
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", `/abort/${reqId}`);
+  xhr.onload = function (event) {};
+  var formData = new FormData(document.getElementById("morph-form"));
+
+  xhr.send();
+
+  fetchGraphStatus(reqId);
+}
+
+function submitSearchRequest() {
+  reset_graph();
+
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", "/request-morphism");
+  xhr.onload = function (event) {
+    currentRequestId = parseInt(event.target.response);
+    console.log(`got request ${currentRequestId}`);
+    loadGraphFromRequest(currentRequestId);
+  };
+  // or onerror, onabort
+  var formData = new FormData(document.getElementById("morph-form"));
+  xhr.send(formData);
 }
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -172,65 +313,6 @@ document.addEventListener("DOMContentLoaded", async function () {
     updatePhysics(curpane, delta_t);
     updateAllEdges();
   }, 16);
-
-  //add_type_node({ x: 0.0, y: 0.0 }, null);
-  let i = 0;
-
-  let graph = await fetch("/graph.json").then((response) => response.json());
-  setSearchState(graph);
-  let search_history = graph.edges;
-  document.getElementById("morphdecl").innerHTML = graph.morph_decl;
-
-  centerPane(curpane, 10000.0);
-
-  while (search_history.length < 1000 && i < search_history.length) {
-    while (i < search_history.length) {
-      if (i % 15 == 0 && search_history.length < 1000) {
-        graph = await fetch("/graph.json").then((response) => response.json());
-        search_history = graph.edges;
-        setSearchState(graph);
-      }
-
-      if (search_history.length >= 1000) {
-        document.getElementById("text-search-result").innerHTML =
-          '<div class="aborted" style="font-weight:bold;">🗙</div> — retrieval stopped, graph too large\
-          <form method="post" action="/cancel">\
-            <button name="cancel">Abort</button>\
-          </form>';
-      }
-
-      let n = search_history[i++];
-
-      if (n.Expand) {
-        for (var j in n.Expand.children) {
-          let c = n.Expand.children[j];
-          let nodeId = add_type_and_morph(
-            n.Expand.predId,
-            c.morphname,
-            c.weight,
-            c.base,
-            c.target,
-            c.sigma,
-            c.psi,
-          );
-        }
-      }
-
-      if (n.Visit) {
-        highlight_path_from(2 * parseInt(n.Visit));
-      }
-
-      document.getElementById("text-anim-count").innerHTML =
-        `Time: ${i}/${search_history.length}`;
-
-      await sleep(250);
-    }
-
-    await sleep(250);
-    graph = await fetch("/graph.json").then((response) => response.json());
-    search_history = graph.edges;
-    setSearchState(graph);
-  }
 });
 
 function disable_codegen() {
@@ -241,4 +323,14 @@ function disable_codegen() {
 function enable_codegen() {
   document.getElementById("code-gen").classList.remove("greyed-out");
   document.getElementById("get-code-button").removeAttribute("disabled");
+}
+
+function get_code() {
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", `/get-code/${currentRequestId}`);
+  xhr.onload = function (event) {
+    document.getElementById("code-preview").style.display = "block";
+    document.getElementById("code-preview").innerHTML = event.target.response;
+  };
+  xhr.send();
 }

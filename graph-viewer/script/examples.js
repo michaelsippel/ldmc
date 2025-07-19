@@ -1,19 +1,24 @@
-function clear_search_state() {
-  document.getElementById("text-search-result").innerHTML =
-    "Click ◎ to search for morphism path...";
+async function clear_search_state() {
+  if (currentRequestId) {
+    abortRequest(currentRequestId);
+    currentRequestId = null;
+  }
+  graphAnimPaused = true;
+
+  await sleep(250);
+
+  setSearchState(null);
+  disable_codegen();
 }
 
 function clear_morph_decl() {
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value = "";
-  disable_codegen();
-
   clear_search_state();
 }
 
 function insert_radix_example() {
   let morphdecl = document.getElementById("morphdecl");
-  disable_codegen();
   clear_search_state();
   morphdecl.value =
     "morph_radix:\n\
@@ -28,7 +33,6 @@ function insert_radix_example() {
 }
 
 function insert_angle_example() {
-  disable_codegen();
   clear_search_state();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
@@ -38,7 +42,6 @@ function insert_angle_example() {
 }
 
 function insert_temp_example() {
-  disable_codegen();
   clear_search_state();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
@@ -48,7 +51,6 @@ function insert_temp_example() {
 }
 
 function insert_pt100_example() {
-  disable_codegen();
   clear_search_state();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
@@ -67,7 +69,6 @@ function insert_pt100_example() {
 }
 
 function insert_color_example() {
-  disable_codegen();
   clear_search_state();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
@@ -96,7 +97,6 @@ function insert_color_example() {
 }
 
 function insert_energy_example() {
-  disable_codegen();
   clear_search_state();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
@@ -111,7 +111,7 @@ function insert_energy_example() {
 }
 
 function insert_month_example() {
-  disable_codegen();
+  clear_search_state();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_month:\n\
