@@ -160,19 +160,21 @@ fn get_graph_data(state: &State<LdmcState>, req: usize, chunk: usize) -> Result<
 async fn post_abort(state: &State<LdmcState>, req: usize) -> Redirect {
     if let Some(r) = state.requests.read().unwrap().get(&req) {
         eprintln!("abort request {}...", req);
-        let morphism_search_state = &mut r.write().unwrap().morphism_search_state;
+            {
+            let morphism_search_state = &mut r.write().unwrap().morphism_search_state;
 
-        if morphism_search_state.result == SearchResult::Searching {
-            morphism_search_state.aborted = true;
-            morphism_search_state.result = SearchResult::Aborted;
+            if morphism_search_state.result == SearchResult::Searching {
+                morphism_search_state.aborted = true;
+                morphism_search_state.result = SearchResult::Aborted;
+            }
         }
-
 
         eprintln!("All requests:\n======");
         for (id,s) in state.requests.read().unwrap().iter() {
+            let s = &s.read().unwrap().morphism_search_state;
             eprintln!("{} | {:?} | {} |", id,
-                morphism_search_state.result,
-                morphism_search_state.morph_decl
+                s.result,
+                s.morph_decl
             );
         }
         eprintln!("==============");
@@ -290,9 +292,9 @@ async fn post_generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest
 
                 match morph_inst {
                     Some(morph_inst) => {
-                        eprintln!("===========");
-                        eprintln!("{}", morph_inst.pretty(&ctx));
-                        eprintln!("===========");
+                        //eprintln!("===========");
+                        //eprintln!("{}", morph_inst.pretty(&ctx));
+                        //eprintln!("===========");
 
                         //viz.add_module(name.clone());
                         //viz.add_morph_inst(name.clone(), morph_inst.clone(), state.ctx.clone());
@@ -355,14 +357,15 @@ async fn output_library(state: &State<LdmcState>, req: usize) -> String {
                 r.instances.clone(),
             )
             .expect("failed to generate library");
-
+/*
             if let Some(out_path) = state.args.output.as_ref() {
                 let mut file = std::fs::File::create(out_path).expect("failed to open output file");
                 file.write_all(c_source.as_bytes())
                     .expect("failed to write output file");
             } else {
-                println!("{}", c_source);
+                //println!("{}", c_source);
             }
+            */
             String::from(c_source.replace("<", "&lt;").replace(">", "&gt;"))
         } else {
             eprintln!("No instances");
