@@ -12,23 +12,14 @@ mod viz;
 use {
     crate::{
         c_gen::morph, morphism::LdmcPrimMorph, parser::morphism_base_parser
-    },
-    ariadne::{Color, Label, Report, ReportKind, Source},
-    clap::Parser,
-    laddertypes::{morphism::*, AddressingMode, Context, ContextPtr, LayeredContext, Morphism},
-    parser::morphism_type_parser,
-    rocket::{
+    }, ariadne::{Color, Label, Report, ReportKind, Source}, chumsky::chain::Chain, clap::Parser, laddertypes::{morphism::*, AddressingMode, Context, ContextPtr, LayeredContext, Morphism}, parser::morphism_type_parser, rocket::{
         fairing::AdHoc, form::Form, fs::{relative, FileServer},
         response::Redirect,
         serde::json::Json,
         tokio::task::{spawn_blocking, AbortHandle, JoinHandle}, State
-    },
-    serde::{Deserialize, Serialize},
-    std::{
+    }, serde::{Deserialize, Serialize}, std::{
         collections::HashMap, fs::File, io::Write, path::PathBuf, sync::{Arc, RwLock}
-    },
-    tiny_ansi::TinyAnsi,
-    walkdir::WalkDir,
+    }, tiny_ansi::TinyAnsi, walkdir::WalkDir
 };
 
 #[derive(Parser, Debug, Clone)]
@@ -64,6 +55,7 @@ struct LdmcState {
     morphbase_cache: Arc<RwLock<MorphBaseCache>>,
     requests: Arc<RwLock< HashMap< usize, Arc<RwLock< LdmcRequestState >> > >>,
     next_req_id: Arc<RwLock< usize >>,
+    next_del_id: Arc<RwLock< usize >>,
 }
 
 struct MorphBaseCache {
@@ -96,11 +88,12 @@ pub enum VizGraphEdge {
     Visit( u64 ),
 }
 
-#[derive(Serialize, Clone,PartialEq, Eq)]
+#[derive(Serialize, Clone,PartialEq, Eq, Debug)]
 enum SearchResult {
     Searching,
     Failed,
     Aborted,
+    Timeout,
     Success
 }
 
@@ -173,6 +166,17 @@ async fn post_abort(state: &State<LdmcState>, req: usize) -> Redirect {
             morphism_search_state.aborted = true;
             morphism_search_state.result = SearchResult::Aborted;
         }
+
+
+        eprintln!("All requests:\n======");
+        for (id,s) in state.requests.read().unwrap().iter() {
+            eprintln!("{} | {:?} | {} |", id,
+                morphism_search_state.result,
+                morphism_search_state.morph_decl
+            );
+        }
+        eprintln!("==============");
+
     } else {
         eprintln!("invalid request id {}", req);
     }
@@ -193,7 +197,17 @@ async fn post_generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest
 
     let request = Arc::new(RwLock::new(LdmcRequestState::new()));
 
-    state.requests.write().unwrap().insert(  req_id,  request.clone() );
+    {
+        let mut reqs = state.requests.write().unwrap();
+        let mut next_del_id = state.next_del_id.write().unwrap();
+        while reqs.keys().count() > 8 {
+            eprintln!("Remove Request {}", next_del_id);
+            reqs.remove(&next_del_id);
+            *next_del_id += 1;
+        }
+
+        reqs.insert(  req_id,  request.clone() );
+    }
 
     let morphism_base = state.morphism_base.clone();
     let ctx = state.ctx.clone();
@@ -229,7 +243,7 @@ async fn post_generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest
 
                 let mut start_idx = 0;
 
-                while !request.read().unwrap().morphism_search_state.aborted {
+                while !request.read().unwrap().morphism_search_state.aborted && i < 1000 {
                     if i % 100 == 0 {
                         eprintln!("{} nodes", search.history.len());
                         let mut search_data = &mut request.write().unwrap();
@@ -267,6 +281,11 @@ async fn post_generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest
                             break;
                         }
                     }
+                }
+
+                if request.read().unwrap().morphism_search_state.result == SearchResult::Searching {
+                    let search_state = &mut request.write().unwrap().morphism_search_state;
+                    search_state.result = SearchResult::Timeout;
                 }
 
                 match morph_inst {
@@ -628,7 +647,8 @@ async fn rocket() -> _ {
             include_dependencies: HashMap::new(),
         })),
         requests: Arc::new(RwLock::new(HashMap::new())),
-        next_req_id: Arc::new(RwLock::new(111)),
+        next_req_id: Arc::new(RwLock::new(1)),
+        next_del_id: Arc::new(RwLock::new(1)),
     };
     //rocket::execute(load_morphism_base(state));
     rocket::build()

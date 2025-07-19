@@ -152,6 +152,10 @@ function setSearchState(graph) {
         status =
           '<div class="aborted" style="font-weight:bold;">🗙</div> Aborted';
       }
+      if (graph.result === "Timeout") {
+        status =
+          '<div class="aborted" style="font-weight:bold;">🗙</div> timout reached';
+      }
       if (graph.result === "Failed") {
         status =
           '<div class="aborted" style="font-weight:bold;">🗙</div> no morphism path found';
