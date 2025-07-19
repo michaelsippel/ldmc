@@ -13,6 +13,13 @@
         <link rel="stylesheet" href="style/toolbar.css" />
         <link rel="stylesheet" href="style/graph.css" />
         <link rel="stylesheet" href="style/types.css" />
+        <link rel="stylesheet" href="style/modal.css" />
+
+        <script src="script/thirdparty/highlight.min.js"></script>
+        <link
+            rel="stylesheet"
+            href="script/thirdparty/styles/default.min.css"
+        />
     </head>
 
     <body>
@@ -172,6 +179,24 @@
             </div>
         </div>
 
-        <div id="code-preview"></div>
+        <div id="code-preview" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span
+                        class="close"
+                        onclick="document.getElementById('code-preview').style.display='none';"
+                        >&times;</span
+                    >
+                </div>
+
+                <div class="modal-body">
+                    <pre><code id="code-content" class="language-c">...</code></pre>
+
+                    <div class="modal-footer">
+                        <p id="code-caption" class="caption"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
     </body>
 </html>

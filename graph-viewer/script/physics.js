@@ -332,7 +332,12 @@ function get_code() {
   xhr.open("GET", `${base_url}/get-code/${currentRequestId}`);
   xhr.onload = function (event) {
     document.getElementById("code-preview").style.display = "block";
-    document.getElementById("code-preview").innerHTML = event.target.response;
+    document.getElementById("code-content").innerHTML = event.target.response;
+    document.getElementById("code-caption").innerHTML =
+      currentSearchState.morph_decl;
+
+    document.getElementById("code-content").dataset.highlighted = "";
+    hljs.highlightAll();
   };
   xhr.send();
 }

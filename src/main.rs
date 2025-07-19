@@ -344,7 +344,7 @@ async fn output_library(state: &State<LdmcState>, req: usize) -> String {
             } else {
                 println!("{}", c_source);
             }
-            String::from(c_source)
+            String::from(c_source.replace("<", "&lt;").replace(">", "&gt;"))
         } else {
             eprintln!("No instances");
             String::from("no instances")
