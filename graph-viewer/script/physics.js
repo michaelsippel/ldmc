@@ -1,6 +1,8 @@
 let node_data = [];
 let layout_info = [];
 
+let base_url = "/ldmc/ji0taPhi";
+
 function reset_graph() {
   document.getElementById("text-anim-count").innerHTML = "--";
   document.getElementById("nodes").innerHTML = "";
@@ -166,8 +168,8 @@ function setSearchState(graph) {
 }
 
 async function fetchGraphStatus(reqId) {
-  graphStatus = await fetch(`/morphism-graph/${reqId}`).then((response) =>
-    response.json(),
+  graphStatus = await fetch(`${base_url}/morphism-graph/${reqId}`).then(
+    (response) => response.json(),
   );
   setSearchState(graphStatus);
   return graphStatus;
@@ -196,9 +198,9 @@ async function loadGraphFromRequest(reqId) {
     }
 
     if (chunkId < graph.n_chunks) {
-      let chunk = await fetch(`/morphism-graph/${reqId}/${chunkId}`).then(
-        (response) => response.json(),
-      );
+      let chunk = await fetch(
+        `${base_url}/morphism-graph/${reqId}/${chunkId}`,
+      ).then((response) => response.json());
 
       if (!chunk) {
         // wait for chunk to be ready
@@ -257,7 +259,7 @@ currentRequestId = null;
 
 function abortRequest(reqId) {
   var xhr = new XMLHttpRequest();
-  xhr.open("POST", `/abort/${reqId}`);
+  xhr.open("POST", `${base_url}/abort/${reqId}`);
   xhr.onload = function (event) {};
   var formData = new FormData(document.getElementById("morph-form"));
 
@@ -270,7 +272,7 @@ function submitSearchRequest() {
   reset_graph();
 
   var xhr = new XMLHttpRequest();
-  xhr.open("POST", "/request-morphism");
+  xhr.open("POST", `${base_url}/request-morphism`);
   xhr.onload = function (event) {
     currentRequestId = parseInt(event.target.response);
     console.log(`got request ${currentRequestId}`);
@@ -287,7 +289,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     .addEventListener("click", function () {
       console.log("Request Morphism Base Refresh ...");
       var xhr = new XMLHttpRequest();
-      xhr.open("POST", "/refresh-morphismbase", true);
+      xhr.open("POST", `${base_url}/refresh-morphismbase`, true);
       xhr.setRequestHeader("Content-Type", "application/json");
       xhr.send();
     });
@@ -327,7 +329,7 @@ function enable_codegen() {
 
 function get_code() {
   var xhr = new XMLHttpRequest();
-  xhr.open("GET", `/get-code/${currentRequestId}`);
+  xhr.open("GET", `${base_url}/get-code/${currentRequestId}`);
   xhr.onload = function (event) {
     document.getElementById("code-preview").style.display = "block";
     document.getElementById("code-preview").innerHTML = event.target.response;
