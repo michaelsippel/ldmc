@@ -96,6 +96,7 @@ body.dark {
 .suggestions {
     display: inline;
     font-size: 16px;
+    padding: 10px;
 }
 .examples {
     list-style: none;
@@ -305,6 +306,12 @@ body.dark .suggestion {
 #code-gen form {
     display: block;
     width: 100px;
+}
+
+#result-bar {
+    display: block;
+    padding: 5px;
+    margin-top: 20px;
 }
 
 div.greyed-out {
