@@ -33,90 +33,13 @@ function updateAllEdges() {
     line.setAttribute("y2", y2);
   });
 }
-/*
-// --- Search Animation ---
-
-let currentFrameIndex = 0;
-let playing = false;
-
-function updateAnim(paneid) {
-  const animFrames = document.querySelectorAll(".anim-frame");
-  const arrows = document.querySelectorAll("line.arrow");
-
-  // compute all nodes of the current best path
-  // show/hide nodes
-  animFrames.forEach((frame, i) => {
-    frame.classList.remove("solution");
-    idx = frame.getAttribute("data-anim-frame");
-    if (idx <= currentFrameIndex) {
-      frame.style.display = "block";
-    } else {
-      frame.style.display = "none";
-    }
-  });
-
-  let n = currentFrameIndex;
-
-  // highlight current solution
-  while (n) {
-    animFrames.forEach((frame, i) => {
-      idx = parseInt(frame.getAttribute("data-anim-frame"));
-      if (idx == n) {
-        frame.classList.add("solution");
-      }
-    });
-
-    let old_n = n;
-    n = null;
-    for (let arrow of arrows) {
-      idx = parseInt(arrow.getAttribute("data-anim-frame"));
-      if (idx == old_n) {
-        let sourceId = arrow.getAttribute("data-source");
-        let source = document.getElementById(sourceId);
-        if (source) {
-          n = source.getAttribute("data-anim-frame");
-        }
-        break;
-      }
-    }
-  }
-
-  document.getElementById(`${paneid}-frame-slider`).value =
-    currentFrameIndex + 1;
-}
-
-function startPlayback(paneid) {
-  const sliderMax = parseInt(
-    document.getElementById(`${paneid}-frame-slider`).max,
-  );
-  const n_frames = sliderMax - 1;
-
-  playing = true;
-  playIntervalId = setInterval(() => {
-    currentFrameIndex = currentFrameIndex + 1;
-
-    if (currentFrameIndex < sliderMax) {
-      updateAnim(paneid);
-    } else {
-      pausePlayback(paneid);
-    }
-  }, 1000 / 16);
-
-  document.getElementById(`${paneid}-play-pause-button`).textContent = "⏸";
-}
-
-function pausePlayback(paneid) {
-  playing = false;
-  clearInterval(playIntervalId);
-  document.getElementById(`${paneid}-play-pause-button`).textContent = "⏵";
-}
-*/
 
 function add_type_and_morph(
   predId,
   morphname,
   weight,
   base,
+  target_dim,
   target,
   sigma,
   psi,
@@ -138,46 +61,61 @@ function add_type_and_morph(
     };
 
     let mId = add_morph_node(morph_pos, predId, morphname, weight, sigma, psi);
-    return add_type_node(target_pos, mId, base, target);
+    return add_type_node(target_pos, mId, base, target_dim, target);
   } else {
-    return add_type_node({ x: 0, y: 0 }, null, base, target);
+    return add_type_node({ x: 0, y: 0 }, null, base, target_dim, target);
   }
 }
 
-function add_type_node(pos, predId, base, target, prev_angle) {
+function add_type_node(pos, predId, base, target_dim, target, prev_angle) {
   contents = [];
 
+  if (predId == null) {
+    //rect.classList.add("start-node");
+    //
+    let bg_width = target_dim.width + 50;
+    let bg_height = target_dim.height + 50;
+
+    let xoff = -0.5 * bg_width;
+    let yoff = -0.5 * bg_height;
+
+    const start_bg = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "rect",
+    );
+    start_bg.setAttribute("width", bg_width);
+    start_bg.setAttribute("height", bg_height);
+    start_bg.classList.add("node-bg");
+    start_bg.classList.add(`node-base-${base}`);
+    start_bg.setAttribute(
+      "transform",
+      `scale(5.0) translate(${xoff}, ${yoff})`,
+    );
+    contents.push(start_bg);
+  }
+  /*
   const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
   rect.setAttribute("width", 600);
   rect.setAttribute("height", 300);
   rect.classList.add("node-bg");
   rect.classList.add(`node-base-${base}`);
   rect.setAttribute("transform", "translate(-300.0, -150.0)");
-
-  if (predId == null) {
-    rect.classList.add("start-node");
-
-    const start_bg = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "rect",
-    );
-    start_bg.setAttribute("width", 700);
-    start_bg.setAttribute("height", 400);
-    start_bg.classList.add("node-bg");
-    start_bg.classList.add(`node-base-${base}`);
-    start_bg.setAttribute("transform", "translate(-350.0, -200.0)");
-    contents.push(start_bg);
-  }
-
   contents.push(rect);
+  */
 
   const target_node = document.createElementNS(
     "http://www.w3.org/2000/svg",
-    "text",
+    "g",
   );
   target_node.innerHTML = target;
+  target_node.setAttribute(
+    "transform",
+    `scale(5.0) translate(0, ${0.5 * target_dim.height})`,
+  );
+  /*
   target_node.setAttribute("dominant-baseline", "middle");
   target_node.setAttribute("text-anchor", "middle");
+  */
 
   contents.push(target_node);
 
@@ -211,25 +149,15 @@ function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
 
   contents.push(weightText);
 
-  const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  text.innerHTML = morphname;
-  text.classList.add("morph-edge-label");
-  text.setAttribute("transform", "translate(0.0, -150.0)");
-  text.setAttribute("dominant-baseline", "middle");
-  text.setAttribute("text-anchor", "middle");
-
-  contents.push(text);
-
   if (psi != null && psi != "") {
-    const psiText = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "text",
-    );
+    const psiText = document.createElementNS("http://www.w3.org/2000/svg", "g");
     psiText.innerHTML = psi;
-    psiText.classList.add("cost-stat");
-    psiText.setAttribute("transform", "translate(0.0, -250.0)");
+    psiText.setAttribute("transform", "translate(0.0, -250.0) scale(4.0)");
+    psiText.classList.add("halo");
+    /*
     psiText.setAttribute("dominant-baseline", "middle");
     psiText.setAttribute("text-anchor", "middle");
+    */
 
     contents.push(psiText);
   }
@@ -241,12 +169,24 @@ function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
     );
     sigmaText.innerHTML = sigma;
     sigmaText.classList.add("cost-stat");
-    sigmaText.setAttribute("transform", "translate(0.0, 200.0)");
+    sigmaText.setAttribute("transform", "translate(0.0, 300.0)");
     sigmaText.setAttribute("dominant-baseline", "middle");
     sigmaText.setAttribute("text-anchor", "middle");
 
     contents.push(sigmaText);
   }
+
+  const morphname_text = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "text",
+  );
+  morphname_text.innerHTML = morphname;
+  morphname_text.classList.add("morph-edge-label");
+  morphname_text.setAttribute("transform", "translate(0.0, -150.0)");
+  morphname_text.setAttribute("dominant-baseline", "middle");
+  morphname_text.setAttribute("text-anchor", "middle");
+
+  contents.push(morphname_text);
 
   return add_node(pos, predId, contents, Math.PI);
 }

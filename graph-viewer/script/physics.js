@@ -246,6 +246,7 @@ async function loadGraphFromRequest(reqId) {
               c.morphname,
               c.weight,
               c.base,
+              c.target_dim,
               c.target,
               c.sigma,
               c.psi,
@@ -294,6 +295,7 @@ function abortRequest(reqId) {
 
 function submitSearchRequest() {
   reset_graph();
+  centerPane(curpane, 16000.0);
 
   var xhr = new XMLHttpRequest();
   xhr.open("POST", `${base_url}/request-morphism`);

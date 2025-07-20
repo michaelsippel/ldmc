@@ -68,6 +68,11 @@ struct MorphRequest {
     morph_decl: String,
     running: bool,
 }
+#[derive(Serialize, Clone)]
+pub struct VizNodeDim {
+    width: f64,
+    height: f64
+}
 
 #[derive(Serialize, Clone)]
 pub struct VizNodeDesc {
@@ -76,6 +81,7 @@ pub struct VizNodeDesc {
     psi: String,
     sigma: String,
     base: String,
+    target_dim: VizNodeDim,
     target: String,
 }
 

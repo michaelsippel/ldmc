@@ -24,8 +24,14 @@ body.light {
     cursor: grab;
 }
 
+.node rect {
+    opacity: 0.9;
+    stroke-width: 1;
+    stroke: lightcyan;
+}
+
 body.dark .node rect {
-    fill: darkslategray;
+    fill: #142217;
 }
 body.dark .node rect.node-base-B {
     fill: powderblue;
@@ -42,16 +48,6 @@ circle.node-bg-morph {
 }
 circle.node-bg-transfer {
     fill: rebeccapurple;
-}
-
-.node-box {
-    fill: #444;
-    stroke: #333;
-    stroke-width: 1.5;
-    rx: 6;
-    ry: 6;
-    pointer-events: all;
-    opacity: 0.8;
 }
 
 body.light .node-box {
@@ -73,11 +69,11 @@ line.arrow {
 }
 
 .morph-edge-label {
-    font-size: 96px;
     font-family: monospace;
     fill: royalblue;
     pointer-events: none;
     text-align: center;
+    font-size: 72px;
 }
 
 body.dark .cost-stat {
@@ -100,7 +96,7 @@ body.light .cost-stat {
 .solution rect,
 .solution circle,
 line.solution {
-    stroke-width: 16px;
+    stroke-width: 4px;
 }
 
 body.dark .solution rect,

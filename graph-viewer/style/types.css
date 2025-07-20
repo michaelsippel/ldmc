@@ -1,3 +1,9 @@
+.dyntree {
+    font-size: 12px;
+    font-family: monospace;
+}
+
+/*
 .halo {
     font-size: 48px;
 }
@@ -46,3 +52,4 @@
 .type-node .bracket {
     font-weight: bold;
 }
+*/

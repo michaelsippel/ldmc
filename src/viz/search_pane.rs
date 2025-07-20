@@ -7,7 +7,7 @@ use laddertypes::{unparser::*, AddressingMode, Context, ContextPtr, EnumVariant,
 
 use crate::morphism::LdmcPrimMorph;
 use crate::viz::{type_to_svg, unparse_type_to_svg};
-use crate::{LdmcState, MorphismSearchChunk};
+use crate::{LdmcState, MorphismSearchChunk, VizNodeDim};
 
 
 pub fn update_search_state(
@@ -17,6 +17,7 @@ pub fn update_search_state(
 ) ->usize {
     let mut chunk = search_data.pop().unwrap_or(MorphismSearchChunk{edges:Vec::new()}).edges;
     if start_idx == 0 && search.history.len() > 0 {
+        let (target_dim, target) = unparse_type_to_svg(&mut search.Γ.clone(), &search.goal.src_type);
         chunk.push(
             crate::VizGraphEdge::Expand {
                 predId: None,
@@ -27,7 +28,8 @@ pub fn update_search_state(
                         psi: "".into(),
                         sigma: "".into(),
                         base: String::from("A"),
-                        target: unparse_type_to_svg(&mut search.Γ.clone(), &search.goal.src_type)
+                        target_dim,
+                        target
                     }
                 ]
             }
@@ -60,9 +62,10 @@ pub fn update_search_state(
                         σ_str.push_str("σ = {");
 
                         for (v,t) in n.ctx.0.read().unwrap().σ.iter() {
+                            let (dim,s) = unparse_type_to_svg(&mut n.ctx.clone(), &t);
                             σ_str.push_str(&format!("{} -> {}",
                                 n.ctx.get_varname(*v).unwrap_or("??".into()),
-                                unparse_type_to_svg(&mut n.ctx.clone(), &t)));
+                                s));
                         }
 
                         σ_str.push_str("}");
@@ -74,7 +77,8 @@ pub fn update_search_state(
                         } else {
                             let mut ψ = n.ψ.clone();
                             ψ.apply_subst(&n.ctx);
-                            format!("ψ = {}",unparse_type_to_svg(&mut n.ctx.clone(), &ψ))
+                            let (dim,s) = unparse_type_to_svg(&mut n.ctx.clone(), &ψ);
+                            s
                         };
 
                     //let node_id = format!("{}-{}", self.nameprefix, n.id);
@@ -99,7 +103,8 @@ pub fn update_search_state(
                     let mut type_str = String::new();
 
                     //type_str.push_str(&unparse_type_to_svg(&mut n.ctx.clone(), &n.ψ.clone().apply_subst(&n.ctx).clone()));
-                    type_str.push_str(&unparse_type_to_svg(&mut n.ctx.clone(), &node.0.get_type().dst_type.apply_subst(&n.ctx).clone()));
+                    let (dim,s) = unparse_type_to_svg(&mut n.ctx.clone(), &node.0.get_type().dst_type.apply_subst(&n.ctx).clone());
+                    type_str.push_str(&s);
 
                     expansion.push(
                         crate::VizNodeDesc {
@@ -108,6 +113,7 @@ pub fn update_search_state(
                             psi: ψ_str,
                             sigma: σ_str,
                             base: String::from("A"),
+                            target_dim: dim,
                             target: type_str,
                         }
                     )
