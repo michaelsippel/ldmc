@@ -119,7 +119,6 @@ body.light .solution .morph-edge-label {
     fill: lightseagreen;
 }
 
-.start-node {
-    stroke-width: 16px;
-    stroke: #754000;
+rect.start-node {
+    stroke-width: 2px;
 }

@@ -15,8 +15,8 @@ function updateAllEdges() {
     const targetParentPos = parseTranslate(
       target.parentNode.getAttribute("transform"),
     );
-    const sourcePos = parseTranslate(source.getAttribute("transform"));
-    const targetPos = parseTranslate(target.getAttribute("transform"));
+    const sourcePos = node_data[sourceId].pos;
+    const targetPos = node_data[targetId].pos;
 
     const offsetX = 200;
     const offsetY = 60;
@@ -49,9 +49,54 @@ function add_type_and_morph(
     predId = 2 * parseInt(predId);
     let predPos = node_data[predId].pos;
 
-    let dist = 250.0;
-    let angle = layout_info[predId];
-    layout_info[predId] += (2 * Math.PI) / expansion_size;
+    let dist = 350.0;
+
+    let path_depth = 0;
+
+    {
+      // count path length
+      let cnid = predId;
+      let edges = document.querySelectorAll(".edge");
+      while (cnid != null && path_depth < 7) {
+        let found = false;
+        for (let i = 0; i < edges.length; i++) {
+          let sourceId = parseInt(edges[i].getAttribute("data-source"));
+          let targetId = parseInt(edges[i].getAttribute("data-target"));
+          if (targetId === cnid) {
+            path_depth += 1;
+
+            found = true;
+            cnid = sourceId;
+            // read out current angle
+            let angle = 0.0;
+            if (node_data[targetId].x == node_data[sourceId].x) {
+              if (node_data[targetId].y > node_data[sourceId].y) {
+                angle = 0.5 * Math.PI;
+              } else {
+                angle = -0.5 * Math.PI;
+              }
+            } else {
+              angle = Math.atan(
+                (node_data[targetId].y - node_data[sourceId].y) /
+                  (node_data[targetId].x - node_data[sourceId].x),
+              );
+            }
+            layout_info[cnid] = angle;
+            break;
+          }
+        }
+
+        if (!found) {
+          break;
+        }
+      }
+    }
+
+    console.log(`path len = ${path_depth}`);
+
+    let angle_width = (2.0 * Math.PI) / (0.5 * (2 + path_depth));
+    let angle = layout_info[predId] - 0.5 * angle_width;
+    layout_info[predId] += angle_width / expansion_size;
     let morph_pos = {
       x: predPos.x + dist * Math.cos(angle),
       y: predPos.y + dist * Math.sin(angle),
@@ -62,6 +107,7 @@ function add_type_and_morph(
     };
 
     let mId = add_morph_node(morph_pos, predId, morphname, weight, sigma, psi);
+    layout_info[mId] = angle;
     return add_type_node(target_pos, mId, base, target_dim, target);
   } else {
     return add_type_node({ x: 0, y: 0 }, null, base, target_dim, target);
@@ -70,12 +116,14 @@ function add_type_and_morph(
 
 function add_type_node(pos, predId, base, target_dim, target, prev_angle) {
   contents = [];
-  let mass =
-    2.0 * sigmoid(Math.max(target_dim.width, target_dim.height) / 3500.0);
+  let y = Math.sqrt(target_dim.width * target_dim.height);
+  let mass = 6.0 * sigmoid(y / 100.0);
 
+  direction = null;
   if (predId == null) {
-    let bg_width = target_dim.width + 50;
-    let bg_height = target_dim.height + 50;
+    direction = 0.8;
+    let bg_width = target_dim.width + 10;
+    let bg_height = target_dim.height + 10;
 
     let xoff = -0.5 * bg_width;
     let yoff = -0.5 * bg_height;
@@ -87,12 +135,15 @@ function add_type_node(pos, predId, base, target_dim, target, prev_angle) {
     start_bg.setAttribute("width", bg_width);
     start_bg.setAttribute("height", bg_height);
     start_bg.classList.add("node-bg");
+    start_bg.classList.add("start-node");
     start_bg.classList.add(`node-base-${base}`);
     start_bg.setAttribute(
       "transform",
       `scale(5.0) translate(${xoff}, ${yoff})`,
     );
     contents.push(start_bg);
+  } else {
+    direction = layout_info[predId];
   }
   /*
   const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
@@ -120,11 +171,13 @@ function add_type_node(pos, predId, base, target_dim, target, prev_angle) {
 
   contents.push(target_node);
 
-  return add_node(pos, predId, contents, 0.7, mass);
+  return add_node(pos, predId, contents, direction, mass);
 }
 
 function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
   let contents = [];
+
+  let direction = layout_info[predId];
 
   const circle = document.createElementNS(
     "http://www.w3.org/2000/svg",
@@ -191,7 +244,7 @@ function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
 
   let mass = 0.5;
 
-  return add_node(pos, predId, contents, 3.14, mass);
+  return add_node(pos, predId, contents, direction, mass);
 }
 
 function add_node(pos, predId, node_contents, direction, mass) {
@@ -253,6 +306,8 @@ function highlight_path_from(nodeId) {
     for (let i = 0; i < edges.length; i++) {
       const sourceId = parseInt(edges[i].getAttribute("data-source"));
       const targetId = parseInt(edges[i].getAttribute("data-target"));
+
+      node_data[sourceId].mass += 0.5;
       if (targetId == cur_id) {
         cur_id = sourceId;
 
