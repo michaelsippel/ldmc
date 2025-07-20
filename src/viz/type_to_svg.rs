@@ -87,7 +87,7 @@ impl DynTree {
 
     pub fn bake_lines(&self) -> Vec< (f64, f64, String) > {
         let char_width = 7.3;
-        let char_height = 8.0;
+        let char_height = 12.0;
         let mut output_lines = Vec::new();
         let mut cur_line = String::new();
         let mut x = 0.0;
@@ -343,13 +343,13 @@ pub fn unparse_type_to_svg(
     let xoff = - 0.5*width;
     let yoff = - height;
 
-    let bgwidth = width + 24.0;
-    let bgheight = height + 12.0;
+    let bgwidth = width + 35.0;
+    let bgheight = height + 35.0*0.5;
     (
         crate::VizNodeDim { width: bgwidth, height: bgheight },
     format!(r##"
         <g transform="translate({xoff},{yoff})">
-        <rect x="-12" y="-12" width="{bgwidth}" height="{bgheight}" fill="#ddd3" />
+        <rect x="-17" y="-17" width="{bgwidth}" height="{bgheight}" fill="#ddd3" />
         {svg}
         </g>
 "##))

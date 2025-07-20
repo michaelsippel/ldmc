@@ -43,6 +43,7 @@ function add_type_and_morph(
   target,
   sigma,
   psi,
+  expansion_size,
 ) {
   if (predId != null) {
     predId = 2 * parseInt(predId);
@@ -50,7 +51,7 @@ function add_type_and_morph(
 
     let dist = 250.0;
     let angle = layout_info[predId];
-    layout_info[predId] += (2 * Math.PI * 30.0) / 360.0;
+    layout_info[predId] += (2 * Math.PI) / expansion_size;
     let morph_pos = {
       x: predPos.x + dist * Math.cos(angle),
       y: predPos.y + dist * Math.sin(angle),
@@ -69,10 +70,10 @@ function add_type_and_morph(
 
 function add_type_node(pos, predId, base, target_dim, target, prev_angle) {
   contents = [];
+  let mass =
+    2.0 * sigmoid(Math.max(target_dim.width, target_dim.height) / 3500.0);
 
   if (predId == null) {
-    //rect.classList.add("start-node");
-    //
     let bg_width = target_dim.width + 50;
     let bg_height = target_dim.height + 50;
 
@@ -119,7 +120,7 @@ function add_type_node(pos, predId, base, target_dim, target, prev_angle) {
 
   contents.push(target_node);
 
-  return add_node(pos, predId, contents);
+  return add_node(pos, predId, contents, 0.7, mass);
 }
 
 function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
@@ -188,15 +189,18 @@ function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
 
   contents.push(morphname_text);
 
-  return add_node(pos, predId, contents, Math.PI);
+  let mass = 0.5;
+
+  return add_node(pos, predId, contents, 3.14, mass);
 }
 
-function add_node(pos, predId, node_contents, direction) {
+function add_node(pos, predId, node_contents, direction, mass) {
   let nodeId = node_data.length;
-  layout_info[nodeId] = 0.0;
+  layout_info[nodeId] = direction;
   node_data.push({
     pos: pos,
     acc: { x: 0, y: 0 },
+    mass: mass,
   });
 
   let nodes = document.getElementById("nodes");

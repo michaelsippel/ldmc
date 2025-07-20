@@ -25,9 +25,12 @@ body.light {
 }
 
 .node rect {
-    opacity: 0.9;
     stroke-width: 1;
-    stroke: lightcyan;
+    stroke: palegoldenrod;
+}
+
+.halo rect {
+    stroke-dasharray: 10, 10;
 }
 
 body.dark .node rect {
@@ -103,7 +106,8 @@ body.dark .solution rect,
 body.dark .solution circle,
 body.dark line.solution,
 body.dark .solution .morph-edge-label {
-    stroke: #3e6;
+    stroke: #3f4;
+    filter: blur(1px);
 }
 body.light .solution rect,
 body.light .solution circle,

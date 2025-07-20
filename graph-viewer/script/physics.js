@@ -64,13 +64,16 @@ function updatePhysics(pane, delta_t) {
     let dist_sq = diff.x * diff.x + diff.y * diff.y;
     let dist = Math.sqrt(dist_sq);
 
+    let m1 = node_data[sourceId].mass;
+    let m2 = node_data[targetId].mass;
+
     let direction = {
       x: diff.x / dist,
       y: diff.y / dist,
     };
 
     if (dist_sq != 0.0) {
-      let force_abs = (dist_sq - 1.0e4) / 200.0;
+      let force_abs = (dist_sq - 1.0e4) / (sigmoid(0.5 * (m1 + m2)) * 1000.0);
       let force = {
         x: force_abs * direction.x,
         y: force_abs * direction.y,
@@ -100,8 +103,10 @@ function updatePhysics(pane, delta_t) {
             y: diff.y / dist,
           };
 
+          let m1 = node_data[i].mass;
+          let m2 = node_data[j].mass;
           if (dist_sq != 0.0) {
-            let force_abs = 2.0e9 / dist_sq;
+            let force_abs = (sigmoid(0.8 * m1 * m2) * 9.0e9) / dist_sq;
             force.x += force_abs * direction.x;
             force.y += force_abs * direction.y;
           }
@@ -121,12 +126,12 @@ function updatePhysics(pane, delta_t) {
 
     // limit acceleration to avoid glitches
     node_data[i].acc.x = Math.min(
-      Math.max(node_data[i].acc.x, -100000.0),
-      100000.0,
+      Math.max(node_data[i].acc.x, -10000.0),
+      10000.0,
     );
     node_data[i].acc.y = Math.min(
-      Math.max(node_data[i].acc.y, -100000.0),
-      100000.0,
+      Math.max(node_data[i].acc.y, -10000.0),
+      10000.0,
     );
 
     nodes[i].setAttribute("data-acc-x", node_data[i].acc.x);
@@ -250,6 +255,7 @@ async function loadGraphFromRequest(reqId) {
               c.target,
               c.sigma,
               c.psi,
+              n.Expand.children.length,
             );
           }
         }
