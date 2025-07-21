@@ -1,17 +1,124 @@
 ```
 ```
 
+morph int_as_u8_to_u16 : ∀N:ℕ
+      <ℤ_ N> ~ native.UInt8
+-->   <ℤ_ N> ~ native.UInt16
+= ```*dst = *src;```;
+
+morph int_as_u8_to_u32 : ∀N:ℕ
+      <ℤ_ N> ~ native.UInt8
+-->   <ℤ_ N> ~ native.UInt32
+= ```*dst = *src;```;
+
 morph int_as_u8_to_u64 : ∀N:ℕ
       <ℤ_ N> ~ native.UInt8
 -->   <ℤ_ N> ~ native.UInt64
 = ```*dst = *src;```;
+
+morph int_as_u16_to_u32 : ∀N:ℕ
+      <ℤ_ N> ~ native.UInt16
+-->   <ℤ_ N> ~ native.UInt32
+= ```*dst = *src;```;
+
+morph int_as_u16_to_u64 : ∀N:ℕ
+      <ℤ_ N> ~ native.UInt16
+-->   <ℤ_ N> ~ native.UInt64
+= ```*dst = *src;```;
+
+morph int_as_u32_to_u64 : ∀N:ℕ
+      <ℤ_ N> ~ native.UInt32
+-->   <ℤ_ N> ~ native.UInt64
+= ```*dst = *src;```;
+
+
+
+
 
 morph int_as_u64_to_u8 : ∀N:ℕ
       <ℤ_ N> ~ native.UInt64
 -->   <ℤ_ N> ~ native.UInt8
 = ```
     /* todo: move this check to type-level */
-    if ( N < 256 ) {
+    if ( N < ((uint8_t)1<<7) ) {
+        *dst = *src % N;
+    }
+    else {
+        fprintf(stderr, "radix %u is out of rage for UInt8\n", N);
+        return -1;
+    }
+```;
+
+morph int_as_u64_to_u16 : ∀N:ℕ
+      <ℤ_ N> ~ native.UInt64
+-->   <ℤ_ N> ~ native.UInt16
+= ```
+    /* todo: move this check to type-level */
+    if ( N < ((uint16_t)1<<15) ) {
+        *dst = *src % N;
+    }
+    else {
+        fprintf(stderr, "radix %u is out of rage for UInt8\n", N);
+        return -1;
+    }
+```;
+
+morph int_as_u64_to_u32 : ∀N:ℕ
+      <ℤ_ N> ~ native.UInt64
+-->   <ℤ_ N> ~ native.UInt32
+= ```
+    /* todo: move this check to type-level */
+    if ( N < ((uint32_t)1<<31) ) {
+        *dst = *src % N;
+    }
+    else {
+        fprintf(stderr, "radix %u is out of rage for UInt8\n", N);
+        return -1;
+    }
+```;
+
+
+
+
+
+
+morph int_as_u32_to_u8 : ∀N:ℕ
+      <ℤ_ N> ~ native.UInt32
+-->   <ℤ_ N> ~ native.UInt8
+= ```
+    /* todo: move this check to type-level */
+    if ( N < ((uint8_t)1<<7) ) {
+        *dst = *src % N;
+    }
+    else {
+        fprintf(stderr, "radix %u is out of rage for UInt8\n", N);
+        return -1;
+    }
+```;
+
+
+morph int_as_u32_to_u16 : ∀N:ℕ
+      <ℤ_ N> ~ native.UInt32
+-->   <ℤ_ N> ~ native.UInt16
+= ```
+    /* todo: move this check to type-level */
+    if ( N < ((uint16_t)1<<15) ) {
+        *dst = *src % N;
+    }
+    else {
+        fprintf(stderr, "radix %u is out of rage for UInt8\n", N);
+        return -1;
+    }
+```;
+
+
+
+morph int_as_u16_to_u8 : ∀N:ℕ
+      <ℤ_ N> ~ native.UInt16
+-->   <ℤ_ N> ~ native.UInt8
+= ```
+    /* todo: move this check to type-level */
+    if ( N < ((uint8_t)1<<7) ) {
         *dst = *src % N;
     }
     else {
