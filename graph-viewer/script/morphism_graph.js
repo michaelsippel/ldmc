@@ -50,7 +50,7 @@ function add_type_and_morph(
     predId = 2 * parseInt(predId);
     let predPos = node_data[predId].pos;
 
-    let dist = 350.0;
+    let dist = 200.0;
 
     let path_depth = 0;
 
@@ -273,7 +273,7 @@ function add_morph_node(
 
   contents.push(morphname_text);
 
-  let mass = 0.5;
+  let mass = 0.7;
 
   return add_node(pos, predId, contents, direction, mass, expansion_info);
 }

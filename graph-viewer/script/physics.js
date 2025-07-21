@@ -73,7 +73,7 @@ function updatePhysics(pane, delta_t) {
     };
 
     if (dist_sq != 0.0) {
-      let force_abs = (dist_sq - 1.0e4) / (sigmoid(0.5 * (m1 + m2)) * 1000.0);
+      let force_abs = (dist_sq - 1.0e4) / (sigmoid(0.3 * (m1 + m2)) * 100.0);
       let force = {
         x: force_abs * direction.x,
         y: force_abs * direction.y,
@@ -96,7 +96,7 @@ function updatePhysics(pane, delta_t) {
           y: node_data[i].pos.y - node_data[j].pos.y,
         };
         let dist_sq = diff.x * diff.x + diff.y * diff.y;
-        if (dist_sq < 2000000) {
+        if (dist_sq < 20000000) {
           let dist = Math.sqrt(dist_sq);
           let direction = {
             x: diff.x / dist,
@@ -106,7 +106,7 @@ function updatePhysics(pane, delta_t) {
           let m1 = node_data[i].mass;
           let m2 = node_data[j].mass;
           if (dist_sq != 0.0) {
-            let force_abs = (sigmoid(0.8 * m1 * m2) * 9.0e9) / dist_sq;
+            let force_abs = (sigmoid(0.7 * m1 * m2) * 6.0e9) / dist_sq;
             force.x += force_abs * direction.x;
             force.y += force_abs * direction.y;
           }
