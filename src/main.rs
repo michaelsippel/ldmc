@@ -303,6 +303,14 @@ async fn post_generate_morphism(state: &State<LdmcState>, req: Form<MorphRequest
                     search_state.result = SearchResult::Timeout;
                 }
 
+                {
+                    // update final search state
+                    let mut search_data = &mut request.write().unwrap();
+                    start_idx = crate::viz::search_pane::update_search_state(start_idx, &mut search_data.morphism_search_data, &search);
+                    search_data.morphism_search_state.n_steps = start_idx;
+                    search_data.morphism_search_state.n_chunks = search_data.morphism_search_data.len();
+                }
+
                 match morph_inst {
                     Some(morph_inst) => {
                         //eprintln!("===========");

@@ -16,7 +16,7 @@ pub fn update_search_state(
     search: &GraphSearch<LdmcPrimMorph>
 ) ->usize {
     let mut chunk = search_data.pop().unwrap_or(MorphismSearchChunk{edges:Vec::new()}).edges;
-    if start_idx == 0 && search.history.len() > 0 {
+    if start_idx == 0 && chunk.len() == 0 {
         let (target_dim, target) = unparse_type_to_svg(&mut search.Γ.clone(), &search.goal.src_type);
         chunk.push(
             crate::VizGraphEdge::Expand {
