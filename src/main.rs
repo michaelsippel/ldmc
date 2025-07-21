@@ -74,6 +74,12 @@ pub struct VizNodeDim {
     height: f64
 }
 
+#[derive(Serialize, Clone, PartialEq)]
+pub enum VizExpandInfo {
+    CreatesLoop( u64 ),
+    Explore
+}
+
 #[derive(Serialize, Clone)]
 pub struct VizNodeDesc {
     morphname: String,
@@ -83,6 +89,7 @@ pub struct VizNodeDesc {
     base: String,
     target_dim: VizNodeDim,
     target: String,
+    expand_info: VizExpandInfo,
 }
 
 #[derive(Serialize, Clone)]

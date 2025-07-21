@@ -256,6 +256,7 @@ async function loadGraphFromRequest(reqId) {
               c.sigma,
               c.psi,
               n.Expand.children.length,
+              c.expand_info,
             );
           }
         }

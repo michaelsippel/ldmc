@@ -3,11 +3,11 @@ use std::f32::consts::TAU;
 use std::ops::Deref;
 
 use laddertypes::search_node::SearchNodeExt;
-use laddertypes::{unparser::*, AddressingMode, Context, ContextPtr, EnumVariant, GraphSearch, HashMapSubst, LayeredContext, Morphism, MorphismInstance, StructMember, TypeDict, TypeTerm};
+use laddertypes::{unparser::*, AddressingMode, Context, ContextPtr, EnumVariant, ExpandInfo, GraphSearch, HashMapSubst, LayeredContext, Morphism, MorphismInstance, StructMember, TypeDict, TypeTerm};
 
 use crate::morphism::LdmcPrimMorph;
 use crate::viz::{type_to_svg, unparse_type_to_svg};
-use crate::{LdmcState, MorphismSearchChunk, VizNodeDim};
+use crate::{LdmcState, MorphismSearchChunk, VizExpandInfo, VizNodeDim};
 
 
 pub fn update_search_state(
@@ -29,7 +29,8 @@ pub fn update_search_state(
                         sigma: "".into(),
                         base: String::from("A"),
                         target_dim,
-                        target
+                        target,
+                        expand_info: VizExpandInfo::Explore,
                     }
                 ]
             }
@@ -53,7 +54,7 @@ pub fn update_search_state(
 
                 let mut expansion = Vec::new();
 
-                for node in children.iter() {
+                for (expand_info, node) in children.iter() {
                     let n = node.0.read().unwrap();
 
                     let mut σ_str = String::new();
@@ -103,7 +104,7 @@ pub fn update_search_state(
                     let mut type_str = String::new();
 
                     //type_str.push_str(&unparse_type_to_svg(&mut n.ctx.clone(), &n.ψ.clone().apply_subst(&n.ctx).clone()));
-                    let (dim,s) = unparse_type_to_svg(&mut n.ctx.clone(), &node.0.get_type().dst_type.apply_subst(&n.ctx).clone());
+                    let (dim,s) = unparse_type_to_svg(&mut n.ctx.clone(), &node.0.read().unwrap().ty.dst_type.clone().apply_subst(&n.ctx).clone());
                     type_str.push_str(&s);
 
                     expansion.push(
@@ -115,6 +116,10 @@ pub fn update_search_state(
                             base: String::from("A"),
                             target_dim: dim,
                             target: type_str,
+                            expand_info: match expand_info {
+                                ExpandInfo::CreatesLoop(id) => VizExpandInfo::CreatesLoop(*id),
+                                ExpandInfo::Explore => VizExpandInfo::Explore,
+                            },
                         }
                     )
                 }

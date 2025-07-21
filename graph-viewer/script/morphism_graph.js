@@ -44,6 +44,7 @@ function add_type_and_morph(
   sigma,
   psi,
   expansion_size,
+  expansion_info,
 ) {
   if (predId != null) {
     predId = 2 * parseInt(predId);
@@ -106,22 +107,44 @@ function add_type_and_morph(
       y: predPos.y + 2 * dist * Math.sin(angle),
     };
 
-    let mId = add_morph_node(morph_pos, predId, morphname, weight, sigma, psi);
+    let mId = add_morph_node(
+      morph_pos,
+      predId,
+      morphname,
+      weight,
+      sigma,
+      psi,
+      expansion_info,
+    );
     layout_info[mId] = angle;
-    return add_type_node(target_pos, mId, base, target_dim, target);
+    return add_type_node(
+      target_pos,
+      mId,
+      base,
+      target_dim,
+      target,
+      expansion_info,
+    );
   } else {
-    return add_type_node({ x: 0, y: 0 }, null, base, target_dim, target);
+    return add_type_node(
+      { x: 0, y: 0 },
+      null,
+      base,
+      target_dim,
+      target,
+      expansion_info,
+    );
   }
 }
 
-function add_type_node(pos, predId, base, target_dim, target, prev_angle) {
+function add_type_node(pos, predId, base, target_dim, target, expansion_info) {
   contents = [];
   let y = Math.sqrt(target_dim.width * target_dim.height);
   let mass = 6.0 * sigmoid(y / 100.0);
 
   direction = null;
   if (predId == null) {
-    direction = 0.8;
+    direction = 3.5;
     let bg_width = target_dim.width + 10;
     let bg_height = target_dim.height + 10;
 
@@ -171,10 +194,18 @@ function add_type_node(pos, predId, base, target_dim, target, prev_angle) {
 
   contents.push(target_node);
 
-  return add_node(pos, predId, contents, direction, mass);
+  return add_node(pos, predId, contents, direction, mass, expansion_info);
 }
 
-function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
+function add_morph_node(
+  pos,
+  predId,
+  morphname,
+  weight,
+  sigma,
+  psi,
+  expansion_info,
+) {
   let contents = [];
 
   let direction = layout_info[predId];
@@ -244,10 +275,10 @@ function add_morph_node(pos, predId, morphname, weight, sigma, psi) {
 
   let mass = 0.5;
 
-  return add_node(pos, predId, contents, direction, mass);
+  return add_node(pos, predId, contents, direction, mass, expansion_info);
 }
 
-function add_node(pos, predId, node_contents, direction, mass) {
+function add_node(pos, predId, node_contents, direction, mass, expansion_info) {
   let nodeId = node_data.length;
   layout_info[nodeId] = direction;
   node_data.push({
@@ -273,6 +304,11 @@ function add_node(pos, predId, node_contents, direction, mass) {
     groupElement.appendChild(c);
   });
 
+  console.log(expansion_info);
+  if (expansion_info != "Explore") {
+    groupElement.classList.add("canceled-node");
+  }
+
   nodes.appendChild(groupElement);
 
   if (predId != null) {
@@ -281,6 +317,11 @@ function add_node(pos, predId, node_contents, direction, mass) {
     line.classList.add("edge");
     line.setAttribute("data-source", predId);
     line.setAttribute("data-target", nodeId);
+
+    console.log(expansion_info);
+    if (expansion_info != "Explore") {
+      line.classList.add("canceled-node");
+    }
 
     edges.appendChild(line);
     updateAllEdges();
