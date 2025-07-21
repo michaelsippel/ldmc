@@ -12,8 +12,8 @@ morph string_as_ascii_to_utf8 :
 ```;
 
 morph string_as_utf8_to_ascii :
-    [Char~Unicode] ~ UTF-8 ~ [~<ValueTerminated 0> native.UInt8 ]
---> [~<ValueTerminated 0>  Char~Ascii~native.UInt8 ]
+    [Char~Unicode] ~ UTF-8 ~ [~<ValueTerminated 0> <Restricted 0>~native.UInt8 ]
+--> [~<ValueTerminated 0>  Char~Ascii~<Restricted 0>~native.UInt8 ]
 = ```
     while( *src ) {
         if( *src < 128 ) {
