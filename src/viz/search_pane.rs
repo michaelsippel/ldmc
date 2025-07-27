@@ -7,7 +7,7 @@ use laddertypes::{unparser::*, AddressingMode, Context, ContextPtr, EnumVariant,
 
 use crate::morphism::LdmcPrimMorph;
 use crate::viz::{type_to_svg, unparse_type_to_svg};
-use crate::{LdmcState, MorphismSearchChunk, VizExpandInfo, VizNodeDim};
+use crate::{LdmcState, request::*};
 
 
 pub fn update_search_state(
@@ -19,10 +19,10 @@ pub fn update_search_state(
     if start_idx == 0 && chunk.len() == 0 {
         let (target_dim, target) = unparse_type_to_svg(&mut search.Γ.clone(), &search.goal.src_type);
         chunk.push(
-            crate::VizGraphEdge::Expand {
+            VizGraphEdge::Expand {
                 predId: None,
                 children: vec![
-                    crate::VizNodeDesc {
+                    VizNodeDesc {
                         morphname: "".into(),
                         weight: 0,
                         psi: "".into(),
@@ -108,7 +108,7 @@ pub fn update_search_state(
                     type_str.push_str(&s);
 
                     expansion.push(
-                        crate::VizNodeDesc {
+                        VizNodeDesc {
                             morphname: label,
                             weight: node.0.get_weight() + node.0.est_remain(&search.goal),
                             psi: ψ_str,
@@ -124,14 +124,14 @@ pub fn update_search_state(
                     )
                 }
                 chunk.push(
-                    crate::VizGraphEdge::Expand { predId,
+                    VizGraphEdge::Expand { predId,
                         children: expansion
                     }
                 );
             },
             laddertypes::GraphHistEntry::Visit(search_node_ptr) => {
                 chunk.push(
-                    crate::VizGraphEdge::Visit(search_node_ptr.0.read().unwrap().id)
+                    VizGraphEdge::Visit(search_node_ptr.0.read().unwrap().id)
                 );
 
                 let n = search_node_ptr.0.read().unwrap();

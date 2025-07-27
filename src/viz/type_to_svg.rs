@@ -337,7 +337,7 @@ fn laddertype_to_dynlayout(ctx: &ContextPtr, t: &TypeTerm) -> DynTree {
 pub fn unparse_type_to_svg(
     ctx: &ContextPtr,
     t: &TypeTerm
-) -> (crate::VizNodeDim, String) {
+) -> (crate::request::VizNodeDim, String) {
     let l0 = laddertype_to_dynlayout(ctx, t);
     let (width, height, svg) = l0.bake_svg(0.0);
     let xoff = - 0.5*width;
@@ -346,7 +346,7 @@ pub fn unparse_type_to_svg(
     let bgwidth = width + 35.0;
     let bgheight = height + 35.0*0.5;
     (
-        crate::VizNodeDim { width: bgwidth, height: bgheight },
+        crate::request::VizNodeDim { width: bgwidth, height: bgheight },
     format!(r##"
         <g transform="translate({xoff},{yoff})">
         <rect x="-17" y="-17" width="{bgwidth}" height="{bgheight}" fill="#ddd3" />
