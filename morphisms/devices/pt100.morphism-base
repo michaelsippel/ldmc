@@ -1,26 +1,7 @@
 ```
+#include <stdio.h>
 #include <math.h>
 ```
-
-morph celsius_to_kelvin :
-      Temperature ~ Celsius ~ ℝ ~ native.Float32
--->   Temperature ~ Kelvin ~ ℝ ~ native.Float32
-= ```*dst = *src + 273.15;```;
-
-morph kelvin_to_celsius :
-      Temperature ~ Kelvin ~ ℝ ~ native.Float32
--->   Temperature ~ Celsius ~ ℝ ~ native.Float32
-= ```*dst = *src - 273.15;```;
-
-morph celsius_to_fahrenheit :
-      Temperature ~ Celsius ~ ℝ ~ native.Float32
--->   Temperature ~ Fahrenheit ~ ℝ ~ native.Float32
-= ```*dst = (*src * 9.0 / 5.0) + 32.0;```;
-
-morph fahrenheit_to_celsius :
-      Temperature ~ Fahrenheit ~ ℝ ~ native.Float32
--->   Temperature ~ Celsius ~ ℝ ~ native.Float32
-=```*dst = (*src - 32.0) * 5.0 / 9.0;```;
 
 morph pt100_resistance_to_celsius :
       Temperature ~ PT100 ~ Resistance ~ Ohms ~ ℝ ~ native.Float64

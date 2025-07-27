@@ -75,7 +75,7 @@ morph posint_radix_le :  ∀SrcRadix:ℕ  ∀DstRadix:ℕ
 -->
       ℕ
     ~ <PosInt DstRadix LittleEndian>
-    ~ [~<LenghtPrefix native.UInt64>   <Digit DstRadix> ~<ℤ_ DstRadix>~ native.UInt64 ]
+    ~ [~<LengthPrefix native.UInt64>   <Digit DstRadix> ~<ℤ_ DstRadix>~ native.UInt64 ]
 = ```
     uint64_t value = 0;
 

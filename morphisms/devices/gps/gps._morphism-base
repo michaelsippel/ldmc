@@ -1,0 +1,11 @@
+```
+```
+
+
+type gps.Word = [~<array.Static 30> Bit ];
+type gps.Subframe = {
+
+};
+
+type gps.Frame = [~<array.Static 5> gps.Subframe ];
+type gps.NavigationMessage = [ gps.Frame ];

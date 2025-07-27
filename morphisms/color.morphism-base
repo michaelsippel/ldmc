@@ -38,7 +38,7 @@ morph color_as_rgb_to_hsv :
 ```;
 
 
-morph_color_as_hsv_to_rgb :
+morph color_as_hsv_to_rgb :
     RgbaColor ~ HSV ~ {
             hue:        Angle ~ Turns ~ ℝ ~ native.Float32;
             saturation: ℝ ~ native.Float32;

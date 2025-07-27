@@ -3,7 +3,7 @@
 ```
 
 morph unixtime_to_iso :
-      TimePoint ~ <TimeSince UnixEpoch> ~ Duration ~ Seconds ~ ℝ ~ <QuantizedLinear 0 1 1> ~ ℕ ~ native.UInt64
+      TimePoint ~ <TimeSince UnixEpoch> ~ Duration ~ SI.Seconds ~ ℝ ~ <QuantizedLinear 0 1 1> ~ ℕ ~ native.UInt64
 -->   TimePoint ~ ISO8601 ~ [~<ValueTerminated 0> Char~Ascii~native.UInt8 ]
 = ```
     time_t rawtime = (time_t)(*src);

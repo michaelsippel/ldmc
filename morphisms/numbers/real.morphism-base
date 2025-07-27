@@ -3,24 +3,24 @@
 ```
 
 morph real_as_decimalstr_to_float :
-    ℝ ~ <PosInt 10 BigEndian> ~ [~<ValueTerminated 0> <Digit 10>~Char~Ascii~<Restricted 0>~native.UInt8 ]
+    ℝ ~ <PosReal 10 BigEndian> ~ [~<ValueTerminated 0> <Digit 10>~Char~Ascii~<Restricted 0>~native.UInt8 ]
 --> ℝ ~ native.Float32
 = ```sscanf(src, "%f", dst);```;
 
 morph real_as_decimalstr_to_double :
-    ℝ ~ <PosInt 10 BigEndian> ~ [~<ValueTerminated 0> <Digit 10>~Char~Ascii~<Restricted 0>~native.UInt8 ]
+    ℝ ~ <PosReal 10 BigEndian> ~ [~<ValueTerminated 0> <Digit 10>~Char~Ascii~<Restricted 0>~native.UInt8 ]
 --> ℝ ~ native.Float64
 = ```sscanf(src, "%lf", dst);```;
 
 morph real_as_float_to_decimalstr :
     ℝ ~ native.Float32
---> ℝ ~ <PosInt 10 BigEndian> ~ [~<ValueTerminated 0> <Digit 10>~Char~Ascii~<Restricted 0>~native.UInt8 ]
+--> ℝ ~ <PosReal 10 BigEndian> ~ [~<ValueTerminated 0> <Digit 10>~Char~Ascii~<Restricted 0>~native.UInt8 ]
 = ```sprintf(dst, "%f", *src);```;
 
 morph real_as_double_to_decimalstr :
     ℝ ~ native.Float64
---> ℝ ~ <PosInt 10 BigEndian> ~ [~<ValueTerminated 0> <Digit 10>~Char~Ascii~<Restricted 0>~native.UInt8 ]
-= ```sprintf(dst, "%f", *src);```;
+--> ℝ ~ <PosReal 10 BigEndian> ~ [~<ValueTerminated 0> <Digit 10>~Char~Ascii~<Restricted 0>~native.UInt8 ]
+= ```sprintf(dst, "%lf", *src);```;
 
 morph real_as_float_to_double :
     ℝ ~ native.Float32
@@ -51,9 +51,8 @@ morph real_as_u64_to_double :
     *dst = *src;
 ```;
 
-
 morph real_as_nat_to_quantized_linear :
-     ℝ ~ ℕ ~ native.UInt64
+     ℝ ~ ℕ ~ <ℤ_ 0> ~ native.UInt64
 -->  ℝ ~ <QuantizedLinear 0 1 1> ~ ℕ ~ <ℤ_ 0> ~ native.UInt64
 = ```
     *dst = *src;
