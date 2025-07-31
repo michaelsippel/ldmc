@@ -264,10 +264,12 @@ impl LdmcCTargetMorph {
                 let mut c_source = String::new();
 
                 if path.len() > 1 {
+                    /*
+                     * todo: get size (if object is statically sized)
+                     */
                     c_source.push_str(r#"
-            uint8_t bufA[4096];
-            uint8_t bufB[4096];
-    "#);
+    uint8_t bufA[4096];
+    uint8_t bufB[4096];"#);
                 }
 
                 for (i,morph) in path.iter().enumerate() {
@@ -278,7 +280,7 @@ impl LdmcCTargetMorph {
                         let dst_buf = if i+1 == path.len() { "(void*)dst" } else if i%2 == 0 { "(void*)bufB" } else { "(void*)bufA" };
 
                         c_source.push_str(&format!(r#"
-        FUSE( {}, {}, {} );"#,
+    FUSE( {}, {}, {} );"#,
                             morph_symbol, src_buf, dst_buf,
                         ));
                     } else {
@@ -317,10 +319,9 @@ impl LdmcCTargetMorph {
                                     self.add_type( mty.dst_type );
 
                                     let c_source = format!(r#"
-                                        for( size_t i = 0; i < {}; ++i ) {{
-                                            FUSE( {}, &src->items[i], &dst->items[i] );
-                                        }}
-                                        "#,
+    for( size_t i = 0; i < {}; ++i ) {{
+        FUSE( {}, &src->items[i], &dst->items[i] );
+    }}"#,
                                         l,
                                         item_morph_symbol,
                                     );
@@ -345,15 +346,17 @@ impl LdmcCTargetMorph {
                             //let length_type = γ.get(&dict.get_typeid(&"LengthType".into()).expect("")).expect("cant get LengthType");
                             let item_morph_symbol = item_morph_inst.instantiated_symbol_name(&self.ctx, &σs);
 
-                            self.add_type( morph_inst.get_type().strip_common_rungs().src_type );
-                            self.add_type( morph_inst.get_type().strip_common_rungs().dst_type );
+                            let mut mty = morph_inst.get_type().strip_common_rungs().apply_subst(&σs);
+                            mty = mty.apply_subst(&σ0);
+                                //.apply_subst(&self.ctx);
+                            self.add_type( mty.src_type );
+                            self.add_type( mty.dst_type );
 
                             let c_source = format!(r#"
-                                for( size_t i = 0; i < src->len; ++i ) {{
-                                    FUSE( {}, &src->items[i], &dst->items[i] );
-                                }}
-                                dst->len = src->len;
-                                "#,
+    for( size_t i = 0; i < src->len; ++i ) {{
+        FUSE( {}, &src->items[i], &dst->items[i] );
+    }}
+    dst->len = src->len;"#,
                                 item_morph_symbol,
                             );
 
@@ -372,12 +375,12 @@ impl LdmcCTargetMorph {
                             let terminator = encode_type_to_value(&self.ctx, terminator_value);
 
                             let c_source = format!(r#"
-                                while( *src != {} ) {{
-                                    FUSE( {}, src, dst );
-                                    ++src;
-                                    ++dst;
-                                }}
-                                *dst = {};"#,
+    while( *src != {} ) {{
+        FUSE( {}, src, dst );
+        ++src;
+        ++dst;
+    }}
+    *dst = {};"#,
                                 terminator,
                                 item_morph_symbol,
                                 terminator
@@ -398,17 +401,14 @@ impl LdmcCTargetMorph {
                             //let terminator = encode_type_to_value(&self.ctx, terminator_value);
 
                             let c_source = format!(r#"
-                                const size_t n_bits = sizeof(*src)*8;
-                                while( *src >> (n_bits-1) ) {{
-                                    FUSE( {}, src, dst );
-                                    *dst |= ((size_t)1 << (n_bits-1));
-                                    ++src;
-                                    ++dst;
-                                }}
-                                *dst &= ~((size_t)1 << (n_bits-1));
-                                "#,
-                                item_morph_symbol,
-                            );
+    const size_t n_bits = sizeof(*src)*8;
+    while( *src >> (n_bits-1) ) {{
+        FUSE( {item_morph_symbol}, src, dst );
+        *dst |= ((size_t)1 << (n_bits-1));
+        ++src;
+        ++dst;
+    }}
+    *dst &= ~((size_t)1 << (n_bits-1));"#);
 
                             Ok((σs.clone(), LdmcPrimMorph{
                                 symbol, ty,
@@ -440,7 +440,7 @@ impl LdmcCTargetMorph {
                         let name = name.replace("-", "_").replace(".","_dot_");
                         c_source.push_str(
                             &format!("
-        FUSE( {}, (void*)&src->{}, (void*)&dst->{} );",
+    FUSE( {}, (void*)&src->{}, (void*)&dst->{} );",
                             inst.symbol,
                             name, name
                         ));
