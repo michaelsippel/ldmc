@@ -17,7 +17,7 @@ pub struct LdmcCTargetMorph {
     active_headers: Vec< usize >,
     active_types: Vec< TypeTerm >,
     active_morphisms: Vec< (HashMapSubst, LdmcPrimMorph) >,
-    active_lenpfx_types: Vec< (TypeTerm, TypeTerm) >,
+    //active_lenpfx_types: Vec< (TypeTerm, TypeTerm) >,
     typedefs: Vec< String >,
     macro_calls: Vec< String >
 }
@@ -32,18 +32,18 @@ impl LdmcCTargetMorph {
     }
 
     pub fn new(
-        Γ: ContextPtr,
+        ctx: ContextPtr,
         include_blocks: Vec< String >,
         include_dependencies: HashMap< MorphismType, usize >
     ) -> Self {
         let mut m = LdmcCTargetMorph {
-            ctx: Γ,
+            ctx,
             header_blocks: include_blocks,
             header_dependencies: include_dependencies,
             active_headers: Vec::new(),
             active_morphisms: Vec::new(),
             active_types: Vec::new(),
-            active_lenpfx_types: Vec::new(),
+            //active_lenpfx_types: Vec::new(),
             typedefs: Vec::new(),
             macro_calls: Vec::new()
         };

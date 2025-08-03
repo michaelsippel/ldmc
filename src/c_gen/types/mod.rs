@@ -185,8 +185,9 @@ struct {{
     }
 }
 
-pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
-    let t = t.clone().strip();
+pub fn get_c_repr_type(ctx: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
+    let mut t = t.clone().strip();
+    t.apply_subst(&ctx.0.read().unwrap().σ);
 
     match t {
         TypeTerm::Char(c) => {
@@ -201,7 +202,7 @@ pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
                 format!("{}", n)
             }
         TypeTerm::Id(ty_id) => {
-                if let Some(name) = Γ.get_typename(ty_id) {
+                if let Some(name) = ctx.get_typename(ty_id) {
                     name
                         .replace("-", "_")
                         .replace(".", "")
@@ -214,7 +215,7 @@ pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
                 let mut s = String::new();
                 s.push('_');
                 for r in rs {
-                    s.push_str(&get_c_repr_type(Γ, &r));
+                    s.push_str(&get_c_repr_type(ctx, &r));
                     s.push('_');
                 }
                 s
@@ -225,14 +226,14 @@ pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
             s.push_str("_Struct_");
             if let Some(sr) = struct_repr.as_ref() {
                 s.push('_');
-                s.push_str(&get_c_repr_type(Γ, &sr));
+                s.push_str(&get_c_repr_type(ctx, &sr));
                 s.push('_');
             }
             for member in members.iter() {
                 s.push('_');
                 s.push_str(&member.symbol);
                 s.push('_');
-                s.push_str(&get_c_repr_type(Γ, &member.ty));
+                s.push_str(&get_c_repr_type(ctx, &member.ty));
                 s.push('_');
             }
             s
@@ -242,14 +243,14 @@ pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
             s.push_str("_Enum_");
             if let Some(sr) = enum_repr.as_ref() {
                 s.push('_');
-                s.push_str(&get_c_repr_type(Γ, &sr));
+                s.push_str(&get_c_repr_type(ctx, &sr));
                 s.push('_');
             }
             for member in variants.iter() {
                 s.push('_');
                 s.push_str(&member.symbol);
                 s.push('_');
-                s.push_str(&get_c_repr_type(Γ, &member.ty));
+                s.push_str(&get_c_repr_type(ctx, &member.ty));
                 s.push('_');
             }
             s
@@ -259,12 +260,12 @@ pub fn get_c_repr_type(Γ: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
             s.push_str("_Seq_");
             if let Some(sr) = seq_repr.as_ref() {
                 s.push('_');
-                s.push_str(&get_c_repr_type(Γ, &sr));
+                s.push_str(&get_c_repr_type(ctx, &sr));
                 s.push('_');
             }
 
             s.push('_');
-            s.push_str(&get_c_repr_type(Γ, &item.deref()));
+            s.push_str(&get_c_repr_type(ctx, &item.deref()));
             s.push('_');
             s
         },
