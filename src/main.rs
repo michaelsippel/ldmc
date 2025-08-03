@@ -168,12 +168,12 @@ async fn rocket() -> _ {
 
         let mut instances = Vec::new();
 
-        for (req_id, req) in state.requests.read().unwrap().iter() {
+        for (_req_id, req) in state.requests.read().unwrap().iter() {
             {
                 let mut r = req.write().unwrap();
                 if let Some(h) = r.search_handle.take() {
                     drop(r);
-                    h.join();
+                    h.join().expect("");
                 }
             }
             instances.append(&mut req.write().unwrap().instances);

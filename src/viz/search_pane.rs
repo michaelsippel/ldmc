@@ -31,6 +31,7 @@ pub fn update_search_state(
                         target_dim,
                         target,
                         expand_info: VizExpandInfo::Explore,
+                        ctx_info: search.Γ.pretty_html()
                     }
                 ]
             }
@@ -120,6 +121,7 @@ pub fn update_search_state(
                                 ExpandInfo::CreatesLoop(id) => VizExpandInfo::CreatesLoop(*id),
                                 ExpandInfo::Explore => VizExpandInfo::Explore,
                             },
+                            ctx_info: n.ctx.pretty_html(),
                         }
                     )
                 }

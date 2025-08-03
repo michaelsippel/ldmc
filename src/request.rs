@@ -45,6 +45,7 @@ pub struct VizNodeDesc {
     pub target_dim: VizNodeDim,
     pub target: String,
     pub expand_info: VizExpandInfo,
+    pub ctx_info: String,
 }
 
 #[derive(Serialize, Clone)]

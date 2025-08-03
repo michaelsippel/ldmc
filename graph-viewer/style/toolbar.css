@@ -41,6 +41,20 @@
     color: gray;
 }
 
+#node-info-box {
+    position: absolute;
+    top: 100px;
+    right: 25px;
+    display: none;
+}
+
+#node-info-text {
+    overflow: scroll;
+    max-height: 600px;
+    max-width: 1200px;
+    padding: 48px;
+}
+
 #dark-theme-button {
     color: #fff;
 }

@@ -246,7 +246,7 @@ function add_morph_node(
 
     contents.push(psiText);
   }
-
+  /*
   if (sigma != null && sigma != "") {
     const sigmaText = document.createElementNS(
       "http://www.w3.org/2000/svg",
@@ -260,7 +260,7 @@ function add_morph_node(
 
     contents.push(sigmaText);
   }
-
+*/
   const morphname_text = document.createElementNS(
     "http://www.w3.org/2000/svg",
     "text",

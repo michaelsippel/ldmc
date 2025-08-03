@@ -258,6 +258,11 @@ async function loadGraphFromRequest(reqId) {
               n.Expand.children.length,
               c.expand_info,
             );
+
+            node_info[nodeId] = c.ctx_info;
+            document.getElementById(`node-${nodeId}`).onclick = function () {
+              show_node_info(nodeId);
+            };
           }
         }
 

@@ -200,7 +200,7 @@ fn laddertype_to_dynlayout(ctx: &ContextPtr, t: &TypeTerm) -> DynTree {
 
     match t {
         TypeTerm::Id(id) => {
-            let symbol = ctx.get_typename(*id).expect("cant get typename");
+            let symbol = ctx.get_typename(*id).unwrap_or("??".into());
             DynTree::Atom(Atom{
                 svg: format!(r##"<tspan fill="{type_blue}">{symbol}</tspan>"##),
                 width: symbol.chars().count() as f64,
@@ -208,7 +208,7 @@ fn laddertype_to_dynlayout(ctx: &ContextPtr, t: &TypeTerm) -> DynTree {
             })
         },
         TypeTerm::Var(id) => {
-            let symbol = ctx.get_varname(*id).expect("cant get typename");
+            let symbol = ctx.get_varname(*id).unwrap_or("??".into());
             DynTree::Atom(Atom{
                 svg: format!(r##"<tspan fill="{var_turquoise}"> {symbol}</tspan>"##),
                 width: symbol.chars().count() as f64,
