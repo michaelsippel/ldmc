@@ -23,4 +23,8 @@ impl Morphism for LdmcPrimMorph {
     fn get_type(&self) -> MorphismType {
         self.ty.clone()
     }
+
+    fn get_name(&self) -> String {
+        self.symbol.clone()
+    }
 }

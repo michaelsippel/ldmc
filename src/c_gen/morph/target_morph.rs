@@ -73,7 +73,7 @@ impl LdmcCTargetMorph {
                         self.add_type(item_type.clone());
 
                         if let Some(seq_repr) = seq_repr {
-                            let mut ctx = self.ctx.scope(laddertypes::AddressingMode::StackUp);
+                            let mut ctx = self.ctx.scope(&"addType".into(), laddertypes::AddressingMode::StackUp);
                             ctx.add_variable("LengthType", TypeKind::Type);
                             if let Ok(σ) =
                                 laddertypes::constraint_system::unify(
@@ -301,7 +301,7 @@ impl LdmcCTargetMorph {
                     let item_type = item_morph_inst.ty.src_type.clone();
 
                     if let Some(seq_repr) = seq_repr {
-                        let mut ctx = self.ctx.scope(laddertypes::AddressingMode::StackUp);
+                        let mut ctx = self.ctx.scope(&"TargetMorph-MapSeq".into(), laddertypes::AddressingMode::StackUp);
                         ctx.add_variable("Length", TypeKind::Value(self.ctx.clone().parse("ℕ").expect("")));
                         ctx.add_variable("LengthType", TypeKind::Type);
                         ctx.add_variable("TerminatorValue", TypeKind::Value(item_type));

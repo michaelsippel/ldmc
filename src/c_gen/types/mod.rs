@@ -44,7 +44,7 @@ pub fn get_c_repr_definition(mut root_ctx: ContextPtr, t: TypeTerm, skip_pointer
                 let item_type = item.deref().clone();
                 let item_c_type : String = get_c_repr_type(&mut root_ctx, &item_type);
 
-                let mut ctx = root_ctx.scope(laddertypes::AddressingMode::StackUp);
+                let mut ctx = root_ctx.scope(&"getTypeRepr-Seq".into(),laddertypes::AddressingMode::StackUp);
 
                 ctx.add_variable("Length", TypeKind::Value(root_ctx.parse("ℕ").expect("")));
                 ctx.add_variable("LengthType", TypeKind::Type);
@@ -290,7 +290,7 @@ pub fn get_c_repr_type(ctx: &ContextPtr, t: &laddertypes::TypeTerm)-> String {
 pub fn get_c_repr_arg_type(mut ctx: ContextPtr, t: &laddertypes::TypeTerm)-> String {
     let t = t.clone().strip().get_floor_type().1;
 
-    let mut ctx = ctx.scope(laddertypes::AddressingMode::StackUp);
+    let mut ctx = ctx.scope(&"get_c_repr_arg_type".into(), laddertypes::AddressingMode::StackUp);
     ctx.add_variable("TerminatorValue", TypeKind::Value(TypeTerm::unit()));
     match &t {
         TypeTerm::Seq { seq_repr, item } => {

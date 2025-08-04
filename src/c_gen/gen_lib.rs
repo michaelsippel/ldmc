@@ -10,7 +10,7 @@ pub fn generate_lib(
     include_dependencies: HashMap< MorphismType, usize >,
     morphisms: Vec< (String, MorphismInstance<LdmcPrimMorph>) >
 ) -> Result<String, ()> {
-    let mut root_ctx = ctx.scope(laddertypes::AddressingMode::StackUp);
+    let mut root_ctx = ctx.scope(&"genLib".into(), laddertypes::AddressingMode::StackUp);
     let mut target = LdmcCTargetMorph::new( root_ctx.clone(), include_blocks, include_dependencies );
     let mut wrappers = String::new();
 
