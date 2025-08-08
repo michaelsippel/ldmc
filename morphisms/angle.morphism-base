@@ -2,6 +2,28 @@
 #define PHI 6.28318530718
 ```
 
+morph angle_as_degrees_to_arcminutes_double :
+    Angle ~ Degrees ~ ℝ ~ native.Float64
+--> Angle ~ ArcMinutes ~ ℝ ~ native.Float64
+= ```*dst = *src * 60.0;```;
+
+morph angle_as_arcminutes_to_degrees_double :
+Angle ~ ArcMinutes ~ ℝ ~ native.Float64
+--> Angle ~ Degrees ~ ℝ ~ native.Float64
+= ```*dst = *src / 60.0;```;
+
+
+morph angle_as_arcminutes_to_seconds_double :
+    Angle ~ ArcMinutes ~ ℝ ~ native.Float64
+--> Angle ~ ArcSeconds ~ ℝ ~ native.Float64
+= ```*dst = *src * 60.0;```;
+
+morph angle_as_arcseconds_to_minutes_double :
+    Angle ~ ArcSeconds ~ ℝ ~ native.Float64
+--> Angle ~ ArcMinutes ~ ℝ ~ native.Float64
+= ```*dst = *src / 60.0;```;
+
+
 morph angle_as_degrees_to_turns_float :
     Angle ~ Degrees ~ ℝ ~ native.Float32
 --> Angle ~ Turns ~ ℝ ~ native.Float32
