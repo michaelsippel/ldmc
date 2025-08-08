@@ -1,6 +1,11 @@
-* BUG:  -O3 kills some Morphisms
+Immediate:
+  * Get Benchmarks working
 
+Near-term:
+check:
+* BUG:  -O3 kills some Morphisms
 * BUG: erroneous code generation with Packed struct layout
+* check for Lost Variables
 
 * type Aliases / typedefs (load from input file)
   -- platform specializations
@@ -8,18 +13,6 @@
 
 * add highest-common-rung to generated morphism names
   (to avoid potential ambiguities)
-
-* add bounds to Morphism type:
-   - subtype bounds
-   - trait bounds
-   - value bounds
-
-* data dependence:
-   - Each Struct creates a Context,
-   where a struct member becomes a type-variable,
-   available after it has been parsed from the input buffer.
-   - need some kind of partial Order over the member data fields,
-   to express parsing dependencies.
 
 * bounds:
   -> ℕ ~ UInt64   --->  ℕ ~ UInt8
@@ -46,31 +39,13 @@
   - ?
 
 * size estimation & memory allocation
-  - from each type definition, we need to derive
-    a form for an "allocation schema",
-    of which a value instance of that type defines
-    concrete length values for arrays and members
-    and thus the total required buffer size.
-
-  - in parallel to each morphism we need to know
-    the output-allocation schema in accordance to
-    a given allocation schema of the input data.
-
-  - Complex morphisms allocate a double buffering
-    with maximum required size at each point in the chain
-
-  - optional: allocation free morphisms for members in struct morphism ?
-  - In-Place Morphisms
-
-
+* Distributed Path
+* Cost Model
 * improve debugability of "no morphism path found"
-  - find a heuristic to guess "implementation overhead" of
-    a missing morphism by its type
-  - Step 1: Calculate Connected Components of src and dst Type ;
-  - Step 2: For each combination of a vertex-pair from src and dst Components,
-            calculate the implementation overhead heuristic ;
-  - Step 3: suggest to the developer the n smallest morphism types that would
-            bridge the two components
 
+Future:
+* double-ended search ?
 
+Far Future:
+* data dependence
 * allow to define (ladder-typed) functions, not just morphisms
