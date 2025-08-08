@@ -38,4 +38,4 @@ typedef struct {                                                           \
         }                                                                      \
         dst->len = src->len;                                                   \
         return 0;                                                              \
-    }                                                                          \
+    }
