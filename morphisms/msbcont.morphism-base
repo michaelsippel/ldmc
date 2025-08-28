@@ -1,4 +1,5 @@
 ```
+#include <array/length-prefix.h>
 ```
 
 morph uint_msbrestrict : ∀N:ℕ
@@ -21,14 +22,14 @@ morph uint_msbunrestrict : ∀N:ℕ
     *dst = *src;
 ```;
 
-morph char_msbrestrict : ∀N:ℕ
+morph char_msbrestrict :
     Ascii ~ native.UInt8
 --> Ascii ~ MsbRestrict ~ native.UInt8
 = ```
     *dst = *src;
 ```;
 
-morph char_msbunrestrict : ∀N:ℕ
+morph char_msbunrestrict :
     Ascii ~ MsbRestrict ~ native.UInt8
 --> Ascii ~ native.UInt8
 = ```
