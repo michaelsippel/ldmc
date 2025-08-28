@@ -316,7 +316,7 @@ impl LdmcCTargetMorph {
                                 TypeTerm::Num(l) => {
 
                                     //let item_morph_symbol = item_morph_inst.instantiated_symbol_name(&self.ctx, &σs);
-                                    let mty = morph_inst.get_type().apply_subst(&σs).apply_subst(&σ0).apply_subst(&self.ctx);
+                                    let mty = item_morph_inst.get_type().apply_subst(&σs).apply_subst(&σ0).apply_subst(&self.ctx);
                                     let item_morph_symbol = encode_morph_type_to_symbol(&self.ctx, &mty);
                                     self.add_type( mty.src_type );
                                     self.add_type( mty.dst_type );
@@ -354,7 +354,7 @@ impl LdmcCTargetMorph {
                             //
                                 //.apply_subst(&self.ctx);
 
-                            let mty = morph_inst.get_type().apply_subst(&σs).apply_subst(&σ0).apply_subst(&self.ctx);
+                            let mty = item_morph_inst.get_type().apply_subst(&σs).apply_subst(&σ0).apply_subst(&self.ctx);
                             let item_morph_symbol = encode_morph_type_to_symbol(&self.ctx, &mty);
 
                             self.add_type( mty.src_type );
