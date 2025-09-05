@@ -1,0 +1,21 @@
+```
+```
+
+morph month_as_nat_to_name :
+    JulianMonth ~ <ℤ_ 12> ~ native.UInt64
+--> JulianMonth ~ english.Monthname ~ [~<ValueTerminated 0> Char~Ascii~<Restricted 0>~native.UInt8 ]
+= ```
+    static const char* monthnames[] = {
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    };
+
+    uint64_t month_id = *src;
+    if( month_id < 12 ) {
+        strcpy(dst, monthnames[month_id]);
+        return 0;
+    } else {
+        fprintf(stderr, "Invalid Month");
+        return -1;
+    }
+```;
