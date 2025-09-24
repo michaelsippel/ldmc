@@ -1,3 +1,5 @@
+pub mod lexer;
+
 use {
     crate::morphism::LdmcPrimMorph,
 
@@ -14,6 +16,7 @@ use {
     tiny_ansi::TinyAnsi,
     tiny_diagnostics::{input_source::StringSource, print_diagnostic, InputRegionTag}
 };
+
 
 /* morphism-base text format:
  *     NAME '(' [TYPE-ARG-NAME ':' Kind]  ')'
