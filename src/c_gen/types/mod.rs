@@ -52,13 +52,13 @@ pub fn get_c_repr_definition(mut root_ctx: ContextPtr, t: TypeTerm, skip_pointer
 
                 seq_repr.apply_subst(&ctx);
 
-                eprintln!("seq repr: {}", seq_repr.pretty(&mut ctx,0));
+                //eprintln!("seq repr: {}", seq_repr.pretty(&mut ctx,0));
 
                 if let Ok((ψ, σ)) = laddertypes::constraint_system::subtype_unify(
                     seq_repr.as_ref(),
                     &ctx.parse("<StaticLength Length>").expect("parse template type")
                 ) {
-                    eprintln!("static length!");
+                    //eprintln!("static length!");
                     let length = match
                         σ.get(
                             &ctx.get_varid("Length").expect("no Length ID")
@@ -316,11 +316,11 @@ pub fn get_c_repr_arg_type(mut ctx: ContextPtr, t: &laddertypes::TypeTerm)-> Str
 }
 
 pub fn encode_morph_type_to_symbol(ctx: &ContextPtr, t: &MorphismType) -> String {
-    eprintln!("encode morph_type_to symbol:");
-    eprintln!("t = {} -> {}",
-        t.src_type.pretty(&mut ctx.clone(), 0),
-        t.dst_type.pretty(&mut ctx.clone(), 0));
-    eprintln!("Γ = {}", ctx.pretty());
+    //eprintln!("encode morph_type_to symbol:");
+    //eprintln!("t = {} -> {}",
+    //    t.src_type.pretty(&mut ctx.clone(), 0),
+    //    t.dst_type.pretty(&mut ctx.clone(), 0));
+    //eprintln!("Γ = {}", ctx.pretty());
     let t = t.apply_subst(&ctx.0.read().unwrap().σ);
     format!(
         "morph__{}___TO__{}",

@@ -15,19 +15,14 @@ mod server;
 use {
     crate::{
         morphism::LdmcPrimMorph, parser::morphism_base_parser, request::*,
-    },
-    ariadne::{Color, Label, Report, ReportKind, Source},
-    clap::Parser, laddertypes::{morphism::*, AddressingMode, Context, ContextPtr, LayeredContext, Morphism},
-    parser::morphism_type_parser, rocket::{
+    }, ariadne::{Color, Label, Report, ReportKind, Source}, chumsky::primitive::Container, clap::Parser, laddertypes::{morphism::*, AddressingMode, Context, ContextPtr, LayeredContext, Morphism}, parser::morphism_type_parser, rocket::{
         fairing::AdHoc, form::Form, fs::{relative, FileServer},
         response::Redirect,
         serde::json::Json,
         State
-    },
-    serde::{Deserialize, Serialize},
-    std::{
-        collections::HashMap, path::PathBuf, sync::{Arc, RwLock}, io::Write
-    }, tiny_ansi::TinyAnsi, walkdir::WalkDir
+    }, serde::{Deserialize, Serialize}, std::{
+        collections::HashMap, io::Write, path::PathBuf, sync::{Arc, RwLock}
+    }, tiny_ansi::TinyAnsi, tiny_diagnostics::{input_source::{FileSource, InputSource}, print_diagnostic}, walkdir::WalkDir
 };
 
 #[derive(Parser, Debug, Clone)]
@@ -110,7 +105,7 @@ impl LdmcState {
             let result = morphism_base_parser(self.ctx.clone()).parse(src.clone());
             match result {
                 Ok((includes, morphisms)) => {
-                    eprintln!("[{}] parse ok.", mb_path.to_str().unwrap().bright_yellow());
+                    //eprintln!("[{}] parse ok.", mb_path.to_str().unwrap().bright_yellow());
 
                     let include_idx = mbc.include_blocks.len();
 

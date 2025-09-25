@@ -12,3 +12,4 @@ tiny-ansi = { version = "0.1.0" }
 clap = { version = "4.5.37", features = ["derive"] }
 walkdir = "2.5.0"
 serde = "*"
+tiny-diagnostics = { path = "../lib-tinydiagnostics" }

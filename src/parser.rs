@@ -1,11 +1,19 @@
 use {
-    crate::morphism::LdmcPrimMorph, chumsky::{
-        debug::ParserInfo, error::SimpleReason, prelude::*, text::*
-    }, laddertypes::{morphism::MorphismType, parser::*, BimapTypeDict, ContextPtr, LayeredContext, TypeKind, TypeTerm}, std::sync::{Arc, RwLock}, tiny_ansi::TinyAnsi
-};
+    crate::morphism::LdmcPrimMorph,
 
-// todo: lexer with ladder-type tokens,
-// todo: parse type definitions
+    chumsky::{
+        debug::ParserInfo, error::SimpleReason, prelude::*, text::*
+    },
+
+    laddertypes::{
+        morphism::MorphismType,
+        parser::*,
+        BimapTypeDict, ContextPtr, LayeredContext, TypeKind, TypeTerm
+    },
+    std::sync::{Arc, RwLock},
+    tiny_ansi::TinyAnsi,
+    tiny_diagnostics::{input_source::StringSource, print_diagnostic, InputRegionTag}
+};
 
 /* morphism-base text format:
  *     NAME '(' [TYPE-ARG-NAME ':' Kind]  ')'
@@ -66,7 +74,7 @@ pub fn morphism_base_parser(
                     //return Err(SimpleReason::Custom("cant parse morph type".into()));
                 }
             };
-            eprintln!("read {}", ty.pretty(&ctx, 0));
+            //eprintln!("read {}", ty.pretty(&ctx, 0));
             let ty = ty.into_morphism_type().expect("invalid morphism type");
 
             LdmcPrimMorph {
@@ -126,55 +134,74 @@ pub fn morphism_type_parser(
         .map({
             let ctx = ctx.clone();
             move |((name, p_src_type), p_dst_type)| {
+                let src_type_str = p_src_type.0.iter().collect::<String>();
+                let dst_type_str = p_dst_type.0.iter().collect::<String>();
                 let mut warnings_src = Vec::new();
                 let mut warnings_dst = Vec::new();
-
                 let mut src_type = None;
                 let mut dst_type = None;
 
-                match ctx.clone().parse_warn(&p_src_type.0.iter().collect::<String>(), &mut warnings_src) {
+                match ctx.clone().parse_warn(&src_type_str, &mut warnings_src) {
                     Ok(ssrc_type) => {
                         src_type = Some(ssrc_type);
                     }
                     Err((w, err)) => {
-                        eprintln!("{} Src-Type({}-{}): {}", "Error".red().bold(), w.begin, w.end, format!("{:?}",err).bright_blue() );
+                        print_diagnostic(
+                            &StringSource{
+                                name: "Src-Type".into(),
+                                text: &src_type_str
+                            },
+                            w,
+                            &format!("{:?}",err)
+                        );
                     }
                 }
 
                 for w in warnings_src.iter() {
-                    eprintln!("{} @ Src-Type({}-{}): {}",
-                        "Warning".yellow().bold(),
-                        w.char_range.begin, w.char_range.end,
-                        match &w.info {
+                    print_diagnostic(
+                        &StringSource{
+                            name: "Src-Type".into(),
+                            text: &src_type_str
+                        },
+                        w.char_range,
+                        &match &w.info {
                             ParseInfoType::UnknownTypeName(n) => {
                                 format!("unkown type name '{}'", n.blue())
                             }
-                        }.bright_blue()
+                        }
                     );
                 }
 
 
-
-
-                match ctx.clone().parse_warn(&p_dst_type.0.iter().collect::<String>(), &mut warnings_dst) {
+                match ctx.clone().parse_warn(&dst_type_str, &mut warnings_dst) {
                     Ok(ddst_type) => {
                         dst_type = Some(ddst_type);
                     }
                     Err((w, err)) => {
-                        eprintln!("{} Dst-Type({}-{}): {}", "Error".red().bold(), w.begin, w.end, format!("{:?}",err).bright_blue() );
+                        print_diagnostic(
+                            &StringSource{
+                                name: "Dst-Type".into(),
+                                text: &dst_type_str
+                            },
+                            w,
+                            &format!("{:?}",err)
+                        );
                     }
                 }
 
 
                 for w in warnings_dst.iter() {
-                    eprintln!("{} @ Dst-Type({}-{}): {}",
-                        "Warning".yellow().bold(),
-                        w.char_range.begin, w.char_range.end,
-                        match &w.info {
+                    print_diagnostic(
+                        &StringSource{
+                            name: "Dst-Type".into(),
+                            text: &dst_type_str
+                        },
+                        w.char_range,
+                        &match &w.info {
                             ParseInfoType::UnknownTypeName(n) => {
                                 format!("unkown type name '{}'", n.blue())
                             }
-                        }.bright_blue()
+                        }
                     );
                 }
 
