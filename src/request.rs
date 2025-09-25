@@ -114,7 +114,7 @@ impl LdmcState {
         let req_id = *next_req_id;
         *next_req_id += 1;
 
-        eprintln!("create request id {}", req_id);
+       ///eprintln!("\n——————————\n\tRequest {}", req_id);
 
         let request = Arc::new(RwLock::new(LdmcRequestState::new()));
         {
@@ -153,8 +153,25 @@ impl LdmcState {
                     let mut start_idx = 0;
 
                     while !request.read().unwrap().morphism_search_state.aborted && i < search_limit.unwrap_or(u64::MAX) {
+
+                        if i % 50 == 0 {
+                            eprint!("\r{} {} nodes ... ",
+                                match (i/50) % 7 {
+                                    0 => "☱", /* Lake */
+                                    1 => "☲", /* Fire */
+                                    2 => "☳", /* Thunder */
+                                    3 => "☴", /* Wind */
+                                    4 => "☵", /* Water */
+                                    5 => "☶", /* Mountain */
+                                    6 => "☷", /* Earth */
+                                    _ => ""
+                                },
+                                search.history.len());
+                        }
+
                         if i % 100 == 0 {
-                            eprintln!("{} nodes", search.history.len());
+                            //print!("\rticking: {:.0}s", …); io::stdout().flush();
+                            //
                             let mut search_data = &mut request.write().unwrap();
                             start_idx = crate::viz::search_pane::update_search_state(start_idx, &mut search_data.morphism_search_data, &search);
                             search_data.morphism_search_state.n_steps = start_idx;
@@ -163,7 +180,7 @@ impl LdmcState {
                         i += 1;
                         match search.advance(&morphism_base) {
                             GraphSearchState::Solved(m) => {
-                                eprintln!("finished with {} nodes", search.history.len());
+                                eprintln!("\r☰ finished with {} nodes", search.history.len());
 
                                 {
                                     let search_state = &mut request.write().unwrap().morphism_search_state;
@@ -183,7 +200,7 @@ impl LdmcState {
                                 continue;
                             }
                             GraphSearchState::Err(err) => {
-                                eprintln!("Graph search failed.");
+                                eprintln!("\r☠ Graph search failed.");
                                 let search_state = &mut request.write().unwrap().morphism_search_state;
                                 search_state.result = SearchResult::Failed;
                                 break;
