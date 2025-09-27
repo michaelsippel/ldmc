@@ -1,12 +1,17 @@
-
 //<<<<>>>><<>><><<>><<<*>>><<>><><<>><<<<>>>>\\
 
-use laddertypes::input_region::InputRegionTag;
+use laddertypes::lexer::{LadderTypeLexer, LadderTypeToken};
+use std::{
+    cell::RefCell,
+    sync::{Arc, RwLock},
+};
+use tiny_diagnostics::InputRegionTag;
+use crate::parser::source_iter::{SourceChars, SourceIter};
 
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub enum MorphismBaseToken {
-    Symbol( String ),
-    TypeToken(laddertypes::lexer::LadderTypeToken),
+    Symbol(String),
+    //TypeToken(laddertypes::lexer::LadderTypeToken),
     KeywordHeader,
     KeywordMorph,
     KeywordType,
@@ -44,10 +49,8 @@ impl LexerState {
                 } else {
                     Some(MorphismBaseToken::Symbol(s))
                 }
-            },
-            LexerState::BeginQuote(n) => {
-                None
             }
+            LexerState::BeginQuote(n) => None,
             LexerState::EndQuote(n, s) => {
                 if n == 3 {
                     Some(MorphismBaseToken::Quote(s))
@@ -62,47 +65,76 @@ impl LexerState {
 //<<<<>>>><<>><><<>><<<*>>><<>><><<>><<<<>>>>\\
 
 pub struct MorphismBaseLexer<It>
-where It: std::iter::Iterator<Item = char>
+where
+    It: std::iter::Iterator<Item = char>,
 {
-    chars: std::iter::Peekable<It>,
-    position: usize,
-    current_region: InputRegionTag
+    source_chars: SourceChars<It>,
+    chars: std::iter::Peekable<SourceChars<It>>,
+
+    current_region: InputRegionTag,
 }
 
-impl<It> MorphismBaseLexer<It> where It: std::iter::Iterator<Item = char> {
+impl<It> MorphismBaseLexer<It>
+where
+    It: std::iter::Iterator<Item = char>,
+{
     fn advance_region(&mut self) -> Option<char> {
-        self.position += 1;
         self.current_region.end += 1;
         self.chars.next()
+    }
+
+    pub fn get_position(&self) -> usize {
+        self.source_chars.get_position()
+    }
+
+    pub fn laddertype_lexer(&self) -> LadderTypeLexer<SourceChars<It>> {
+        let mut lx = LadderTypeLexer::from(self.chars.clone());
+        lx.position = self.get_position();
+        lx
+    }
+
+    pub fn from_source_chars(source_chars: SourceChars<It>) -> Self {
+        MorphismBaseLexer {
+            chars: source_chars.clone().peekable(),
+            current_region: InputRegionTag {
+                begin: source_chars.get_position(),
+                end: source_chars.get_position()
+            },
+            source_chars
+        }
     }
 }
 
 impl<It> From<It> for MorphismBaseLexer<It>
-where It: Iterator<Item = char>
+where
+    It: Iterator<Item = char>,
 {
     fn from(chars: It) -> Self {
+        let source_chars = SourceChars {
+            source: Arc::new(RwLock::new(SourceIter { chars, position: 0 })),
+        };
         MorphismBaseLexer {
-            chars: chars.peekable(),
-            position: 0,
-            current_region: InputRegionTag { begin: 0, end: 0 }
+            chars: source_chars.clone().peekable(),
+            source_chars: source_chars,
+            current_region: InputRegionTag { begin: 0, end: 0 },
         }
     }
 }
 
 impl<It> Iterator for MorphismBaseLexer<It>
-where It: Iterator<Item = char>
+where
+    It: Iterator<Item = char>,
 {
     type Item = (InputRegionTag, Result<MorphismBaseToken, LexError>);
 
     fn next(&mut self) -> Option<Self::Item> {
         let mut state = LexerState::Any;
 
-        self.current_region.begin = self.position;
-        self.current_region.end   = self.position;
+        self.current_region.begin = self.get_position();
+        self.current_region.end = self.get_position();
 
         while let Some(c) = self.chars.peek() {
             match &mut state {
-
                 // determine token type
                 LexerState::Any => {
                     if c.is_whitespace() {
@@ -112,68 +144,69 @@ where It: Iterator<Item = char>
                         match c {
                             ':' => {
                                 self.advance_region();
-                                return Some((self.current_region, Ok(MorphismBaseToken::AssignType)));
-                            },
+                                return Some((
+                                    self.current_region,
+                                    Ok(MorphismBaseToken::AssignType),
+                                ));
+                            }
                             '=' => {
                                 self.advance_region();
-                                return Some((self.current_region, Ok(MorphismBaseToken::AssignValue)));
-                            },
+                                return Some((
+                                    self.current_region,
+                                    Ok(MorphismBaseToken::AssignValue),
+                                ));
+                            }
                             ';' => {
                                 self.advance_region();
                                 return Some((self.current_region, Ok(MorphismBaseToken::Delim)));
-                            },
+                            }
                             '`' => {
                                 state = LexerState::BeginQuote(0);
-                            },
+                            }
                             c => {
-                                state = LexerState::Sym( String::new() );
+                                state = LexerState::Sym(String::new());
                             }
                         }
                     }
                 }
 
-                LexerState::BeginQuote(n) => {
-                    match c {
-                        '`' => {
-                            if *n < 3 {
-                                self.advance_region();
-                                *n += 1;
-                            } else {
-                                return Some((self.current_region, Err(LexError::InvalidQuote)));
-                            }
-                        }
-                        _ => {
-                            if *n == 3 {
-                                state = LexerState::EndQuote(0, String::new());
-                            } else {
-                                state = LexerState::Sym( std::iter::repeat_n('`', *n).collect::<String>() );
-                            }
-                        }
-                    }
-                }
-
-                LexerState::EndQuote(n, s) => {
-                    match self.advance_region().unwrap() {
-                        '`' => {
+                LexerState::BeginQuote(n) => match c {
+                    '`' => {
+                        if *n < 3 {
+                            self.advance_region();
                             *n += 1;
-                            if let Some(token) = state.clone().into_token() {
-                                return Some((self.current_region, Ok(token)));
-                            }
+                        } else {
+                            return Some((self.current_region, Err(LexError::InvalidQuote)));
                         }
-                        c => {
-                            for i in 0..*n { s.push('`'); }
-                            *n = 0;
-
-                            s.push(c);
+                    }
+                    _ => {
+                        if *n == 3 {
+                            state = LexerState::EndQuote(0, String::new());
+                        } else {
+                            state =
+                                LexerState::Sym(std::iter::repeat_n('`', *n).collect::<String>());
                         }
                     }
                 },
+
+                LexerState::EndQuote(n, s) => match self.advance_region().unwrap() {
+                    '`' => {
+                        *n += 1;
+                        if let Some(token) = state.clone().into_token() {
+                            return Some((self.current_region, Ok(token)));
+                        }
+                    }
+                    c => {
+                        for i in 0..*n {
+                            s.push('`');
+                        }
+                        *n = 0;
+
+                        s.push(c);
+                    }
+                },
                 _ => {
-                    if c.is_whitespace()
-                    || *c == '='
-                    || *c == ':'
-                    || *c == ';'
-                    {
+                    if c.is_whitespace() || *c == '=' || *c == ':' || *c == ';' {
                         // finish the current token
                         if let Some(token) = state.clone().into_token() {
                             return Some((self.current_region, Ok(token)));
@@ -183,7 +216,7 @@ where It: Iterator<Item = char>
                             LexerState::Sym(s) => {
                                 // append to the current token
                                 s.push(self.advance_region().unwrap());
-                            },
+                            }
                             _ => {
                                 unreachable!()
                             }

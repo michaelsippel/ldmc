@@ -1,21 +1,12 @@
 
 use {
     crate::{
-        c_gen::morph, morphism::LdmcPrimMorph, parser::morphism_base_parser, LdmcState
+        LdmcState, c_gen::morph, morphism::LdmcPrimMorph, parser::{source_iter::{SourceChars, SourceIter}, *}
     },
-    ariadne::{Color, Label, Report, ReportKind, Source},
-    chumsky::chain::Chain,
-    clap::Parser, laddertypes::{morphism::*, AddressingMode, Context, ContextPtr, LayeredContext, Morphism},
-    rocket::{
-        fairing::AdHoc, form::Form, fs::{relative, FileServer},
-        response::Redirect,
-        serde::json::Json,
-        tokio::task::{spawn_blocking, AbortHandle, JoinHandle}, State
-    },
+    laddertypes::{AddressingMode, LayeredContext, morphism::*},
     serde::{Deserialize, Serialize},
-    std::{
-        collections::HashMap, fs::File, io::Write, path::PathBuf, sync::{Arc, RwLock}
-    }, tiny_ansi::TinyAnsi, walkdir::WalkDir
+    std::sync::{Arc, RwLock},
+    tiny_diagnostics::{input_source::InputSource, print_diagnostic},
 };
 
 #[derive(Serialize, Deserialize, FromForm)]
@@ -133,113 +124,128 @@ impl LdmcState {
             move || {
                 let morphism_base = morphism_base.read().unwrap().clone();
                 let morph_graph = MorphismGraph::new(morphism_base.clone());
-                use chumsky::Parser;
-                if let Ok((name, src_type, dst_type)) = crate::parser::morphism_type_parser(ctx.clone()).parse(morph_decl.as_str())
-                {
-                    let goal = MorphismType {
-                        Γ: Vec::new(),
-                        bounds: vec![],
-                        src_type,
-                        dst_type,
-                    };
 
-                    let mut morph_inst : Option<MorphismInstance<LdmcPrimMorph>> = None;
+                let mut parse_info = Vec::new();
+                let morph_decl_src = tiny_diagnostics::input_source::StringSource{ name: "Morphism Request".into(), text: &morph_decl };
 
-                    let Γ = ctx.scope(&format!("Request {}", req_id), AddressingMode::StackUp);
-                    eprintln!("Start search (Γ={})", Γ.get_ctxname());
-                    let mut i = 0;
-                    let mut search = GraphSearch::<LdmcPrimMorph>::new(Γ, goal);
+                let ctx = ctx.scope(&"request".into(), AddressingMode::StackUp);
 
-                    let mut start_idx = 0;
+                let mut src = SourceChars{
+                    source: Arc::new(RwLock::new(SourceIter {
+                        chars: morph_decl.chars(),
+                        position: 0,
+                    }))
+                };
 
-                    while !request.read().unwrap().morphism_search_state.aborted && i < search_limit.unwrap_or(u64::MAX) {
+                match ctx.clone().parse_request( src, &mut parse_info ) {
+                    Ok( MorphismRequest{ morph_name, morph_type } ) => {
 
-                        if i % 50 == 0 {
-                            eprint!("\r{} {} nodes ... ",
-                                match (i/50) % 7 {
-                                    0 => "☱", /* Lake */
-                                    1 => "☲", /* Fire */
-                                    2 => "☳", /* Thunder */
-                                    3 => "☴", /* Wind */
-                                    4 => "☵", /* Water */
-                                    5 => "☶", /* Mountain */
-                                    6 => "☷", /* Earth */
-                                    _ => ""
-                                },
-                                search.history.len());
+                        eprintln!("");
+                        for i in parse_info {
+                            print_diagnostic(&morph_decl_src, i.char_range, &format!("{:?}", i.info));
                         }
 
-                        if i % 100 == 0 {
-                            //print!("\rticking: {:.0}s", …); io::stdout().flush();
-                            //
+
+                        let search_name = format!("search-{}", morph_name);
+                        let mut morph_inst : Option<MorphismInstance<LdmcPrimMorph>> = None;
+
+                        let Γ = ctx.scope(&format!("Request {}", req_id), AddressingMode::StackUp);
+                        eprintln!("Start search (Γ={})", Γ.get_ctxname());
+                        let mut i = 0;
+                        let mut search = GraphSearch::<LdmcPrimMorph>::new(Γ, morph_type);
+
+                        let mut start_idx = 0;
+
+                        while !request.read().unwrap().morphism_search_state.aborted && i < search_limit.unwrap_or(u64::MAX) {
+
+                            if i % 50 == 0 {
+                                eprint!("\r{} {} nodes ... ",
+                                    match (i/50) % 7 {
+                                        0 => "☱", /* Lake */
+                                        1 => "☲", /* Fire */
+                                        2 => "☳", /* Thunder */
+                                        3 => "☴", /* Wind */
+                                        4 => "☵", /* Water */
+                                        5 => "☶", /* Mountain */
+                                        6 => "☷", /* Earth */
+                                        _ => ""
+                                    },
+                                    search.history.len());
+                            }
+
+                            if i % 100 == 0 {
+                                //print!("\rticking: {:.0}s", …); io::stdout().flush();
+                                //
+                                let mut search_data = &mut request.write().unwrap();
+                                start_idx = crate::viz::search_pane::update_search_state(start_idx, &mut search_data.morphism_search_data, &search);
+                                search_data.morphism_search_state.n_steps = start_idx;
+                                search_data.morphism_search_state.n_chunks = search_data.morphism_search_data.len();
+                            }
+                            i += 1;
+                            match search.advance(&morphism_base) {
+                                GraphSearchState::Solved(m) => {
+                                    eprintln!("\r☰ finished with {} nodes", search.history.len());
+
+                                    {
+                                        let search_state = &mut request.write().unwrap().morphism_search_state;
+                                        search_state.result = SearchResult::Success;
+                                    }
+                                    {
+                                        let mut search_data = &mut request.write().unwrap();
+                                        start_idx = crate::viz::search_pane::update_search_state(start_idx, &mut search_data.morphism_search_data, &search);
+                                        search_data.morphism_search_state.n_steps = start_idx;
+                                        search_data.morphism_search_state.n_chunks = search_data.morphism_search_data.len();
+                                    }
+
+                                    morph_inst = Some(m);
+                                    break;
+                                }
+                                GraphSearchState::Continue => {
+                                    continue;
+                                }
+                                GraphSearchState::Err(err) => {
+                                    eprintln!("\r☠ Graph search failed.");
+                                    let search_state = &mut request.write().unwrap().morphism_search_state;
+                                    search_state.result = SearchResult::Failed;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if request.read().unwrap().morphism_search_state.result == SearchResult::Searching {
+                            let search_state = &mut request.write().unwrap().morphism_search_state;
+                            search_state.result = SearchResult::Timeout;
+                        }
+
+                        {
+                            // update final search state
                             let mut search_data = &mut request.write().unwrap();
                             start_idx = crate::viz::search_pane::update_search_state(start_idx, &mut search_data.morphism_search_data, &search);
                             search_data.morphism_search_state.n_steps = start_idx;
                             search_data.morphism_search_state.n_chunks = search_data.morphism_search_data.len();
                         }
-                        i += 1;
-                        match search.advance(&morphism_base) {
-                            GraphSearchState::Solved(m) => {
-                                eprintln!("\r☰ finished with {} nodes", search.history.len());
 
-                                {
-                                    let search_state = &mut request.write().unwrap().morphism_search_state;
-                                    search_state.result = SearchResult::Success;
-                                }
-                                {
-                                    let mut search_data = &mut request.write().unwrap();
-                                    start_idx = crate::viz::search_pane::update_search_state(start_idx, &mut search_data.morphism_search_data, &search);
-                                    search_data.morphism_search_state.n_steps = start_idx;
-                                    search_data.morphism_search_state.n_chunks = search_data.morphism_search_data.len();
-                                }
-
-                                morph_inst = Some(m);
-                                break;
+                        match morph_inst {
+                            Some(morph_inst) => {
+                                request
+                                    .write()
+                                    .unwrap()
+                                    .instances
+                                    .push((morph_name.clone(), morph_inst));
                             }
-                            GraphSearchState::Continue => {
-                                continue;
-                            }
-                            GraphSearchState::Err(err) => {
-                                eprintln!("\r☠ Graph search failed.");
-                                let search_state = &mut request.write().unwrap().morphism_search_state;
-                                search_state.result = SearchResult::Failed;
-                                break;
+                            None => {
+                                //let mut search_state = search_state.write().unwrap();
+                                //search_state.result = SearchResult::Failed;
+                                eprintln!("No morphism found");
                             }
                         }
                     }
-
-                    if request.read().unwrap().morphism_search_state.result == SearchResult::Searching {
-                        let search_state = &mut request.write().unwrap().morphism_search_state;
-                        search_state.result = SearchResult::Timeout;
+                    Err((region, parse_error)) => {
+                        // todo: report syntax error to WebView
+                        // (via morphism_search_state)
+                        //
+                        print_diagnostic(&morph_decl_src, region, &format!("{:?}", parse_error));
                     }
-
-                    {
-                        // update final search state
-                        let mut search_data = &mut request.write().unwrap();
-                        start_idx = crate::viz::search_pane::update_search_state(start_idx, &mut search_data.morphism_search_data, &search);
-                        search_data.morphism_search_state.n_steps = start_idx;
-                        search_data.morphism_search_state.n_chunks = search_data.morphism_search_data.len();
-                    }
-
-                    match morph_inst {
-                        Some(morph_inst) => {
-                            request
-                                .write()
-                                .unwrap()
-                                .instances
-                                .push((name.clone(), morph_inst));
-                        }
-                        None => {
-                            //let mut search_state = search_state.write().unwrap();
-                            //search_state.result = SearchResult::Failed;
-                            eprintln!("No morphism found");
-                        }
-                    }
-
-                    let search_name = format!("search-{}", name);
-                } else {
-                    // todo: report syntax error
-                    // (via morphism_search_state)
                 }
             }
         });
