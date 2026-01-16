@@ -12,6 +12,9 @@ mod viz;
 mod request;
 mod server;
 
+#[cfg(test)]
+mod test;
+
 use {
     crate::{
         morphism::LdmcPrimMorph, parser::{ParseMorphismBase, ParseMorphismType, source_iter::{SourceChars, SourceIter}}, request::*
