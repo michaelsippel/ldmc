@@ -1,0 +1,10 @@
+type Byte = [~<StaticLength 8> Bit];
+
+type x86.UInt8 = <ℤ_ 256> ~ <Posint 2 BigEndian> ~ [~<StaticLength 8> <Digit 2> ~ Bit ];
+type x86.UInt16 = ℤ_2^16 ~ <PosInt 256 LittleEndian> ~ [~<StaticLength 2> <Digit 256> ~ x86.UInt8 ];
+type x86.UInt32 = ℤ_2^32 ~ <PosInt 256 LittleEndian> ~ [~<StaticLength 4> <Digit 256> ~ x86.UInt8 ];
+type x86.UInt64 = ℤ_2^64 ~ <PosInt 256 LittleEndian> ~ [~<StaticLength 8> <Digit 256> ~ x86.UInt8 ];
+
+type x86.Float32 = ℝ ~ IEEE-754.Float32 ~ [~<StaticLength 4> Byte];
+type x86.Float64 = ℝ ~ IEEE-754.Float64 ~ [~<StaticLength 8> Byte];
+
