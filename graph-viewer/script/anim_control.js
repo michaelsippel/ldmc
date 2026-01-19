@@ -1,10 +1,3 @@
-function toggle_theme() {
-  if (curTheme == "dark") {
-    setTheme("light");
-  } else {
-    setTheme("dark");
-  }
-}
 
 let physicsActive = true;
 function toggle_physics() {

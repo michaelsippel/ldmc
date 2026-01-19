@@ -1,4 +1,11 @@
 let curTheme = "light";
+function toggle_theme() {
+  if (curTheme == "dark") {
+    setTheme("light");
+  } else {
+    setTheme("dark");
+  }
+}
 
 function setTheme(theme) {
   if (theme === "dark") {
