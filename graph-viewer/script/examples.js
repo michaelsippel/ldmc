@@ -1,25 +1,13 @@
-async function clear_search_state() {
-  if (currentRequestId) {
-    abortRequest(currentRequestId);
-    currentRequestId = null;
-  }
-  graphAnimPaused = true;
-
-  await sleep(250);
-
-  setSearchState(null);
-  disable_codegen();
-}
 
 function clear_morph_decl() {
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value = "";
-  clear_search_state();
+  morph_toolbar.clearSearchState();
 }
 
 function insert_radix_example() {
   let morphdecl = document.getElementById("morphdecl");
-  clear_search_state();
+  morph_toolbar.clearSearchState();
   morphdecl.value =
     "morph_radix:\n\
     ℕ\n\
@@ -33,7 +21,7 @@ function insert_radix_example() {
 }
 
 function insert_angle_example() {
-  clear_search_state();
+  morph_toolbar.clearSearchState();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_angle:\n\
@@ -42,7 +30,7 @@ function insert_angle_example() {
 }
 
 function insert_temp_example() {
-  clear_search_state();
+  morph_toolbar.clearSearchState();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_temp:\n\
@@ -51,7 +39,7 @@ function insert_temp_example() {
 }
 
 function insert_pt100_example() {
-  clear_search_state();
+  morph_toolbar.clearSearchState();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_pt100_to_human:\n\
@@ -69,7 +57,7 @@ function insert_pt100_example() {
 }
 
 function insert_color_example() {
-  clear_search_state();
+  morph_toolbar.clearSearchState();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_RGBAu16_to_HSVAf32 :\n\
@@ -97,7 +85,7 @@ function insert_color_example() {
 }
 
 function insert_energy_example() {
-  clear_search_state();
+  morph_toolbar.clearSearchState();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_energy:\n\
@@ -111,7 +99,7 @@ function insert_energy_example() {
 }
 
 function insert_month_example() {
-  clear_search_state();
+  morph_toolbar.clearSearchState();
   let morphdecl = document.getElementById("morphdecl");
   morphdecl.value =
     "morph_month:\n\

@@ -3,14 +3,17 @@
     <head>
         <meta charset="UTF-8" />
         <title>Morphism Graph</title>
-        <script src="script/helpers.js"></script>
+        <script src="script/base_url.js"></script>
         <script src="script/theme.js"></script>
+        <script src="script/helpers.js"></script>
         <script src="script/pane.js"></script>
         <script src="script/node_info.js"></script>
-        <script src="script/morphism_graph.js"></script>
-        <script src="script/physics.js"></script>
-        <script src="script/anim_control.js"></script>
         <script src="script/examples.js"></script>
+        <script src="script/graph/data.js"></script>
+        <script src="script/graph/display.js"></script>
+        <script src="script/graph/request.js"></script>
+        <script src="script/graph/physics.js"></script>
+        <script src="script/graph/toolbar.js"></script>
         <link rel="stylesheet" href="style/base.css" />
         <link rel="stylesheet" href="style/toolbar.css" />
         <link rel="stylesheet" href="style/graph.css" />
@@ -26,12 +29,6 @@
 
     <body>
         <div id="search-main-pane" class="pane">
-            <svg id="search-main">
-                <g id="canvasGroup" transform="translate(0.0,0.0) scale(0.2)">
-                    <g id="edges"></g>
-                    <g id="nodes"></g>
-                </g>
-            </svg>
         </div>
 
         <div id="right-toolbar">
@@ -47,33 +44,26 @@
                     id="enable-physics-button"
                     title="Enable Physics"
                     class="clicked"
-                    onclick="toggle_physics();"
+                    onclick="morph_toolbar.toggle_physics();"
                 >
                     ⏧&#xFE0E;
                 </button>
                 <button
                     id="reset-graph-button"
                     title="Reset Graph"
-                    onclick="reset_graph();"
+                    onclick="morph_toolbar.reset_graph();"
                 >
                     ⏹&#xFE0E;
                 </button>
                 <button
                     id="play-pause-button"
                     title="Play/Pause"
-                    onclick="toggle_animation();"
+                    onclick="morph_toolbar.toggle_animation();"
                 >
                     ⏸&#xFE0E;
                 </button>
                 <span id="text-anim-count">Time: --</span>
             </div>
-        </div>
-
-        <div id="top-toolbar" class="toolbar">
-            <select id="paneSelector" onchange="updatePaneSelector();">
-                <option value="morphgraph" selected>Morphism Graph</option>
-                <option value="morphbase">Morphism Base</option>
-            </select>
         </div>
 
         <div id="pane-toolbar">
@@ -177,13 +167,13 @@
                                 autocorrect="off"
                                 autocapitalize="off"
                                 spellcheck="false"
-                                onchange="clear_search_state();"
+                                onchange="morph_toolbar.clear_search_state();"
                             ></textarea>
                         </form>
                         <button
                             class="custom-submit-button"
                             title="Search Morphism"
-                            onclick="submitSearchRequest();"
+                            onclick="morph_toolbar.submitSearchRequest();"
                         >
                             ◎&#xFE0E;
                         </button>
@@ -201,7 +191,7 @@
                                 class="button"
                                 type="submit"
                                 id="get-code-button"
-                                onclick="get_code();"
+                                onclick="morph_toolbar.get_code();"
                             >
                                 ⚙&#xFE0E; Get C Code
                             </button>
