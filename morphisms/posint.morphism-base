@@ -2,12 +2,14 @@
 #include <array/length-prefix.h>
 ```
 
-morph nat_as_u64_to_pos :
+
+
+morph nat_as_u64_to_pos : ∀Endianness
       ℕ
     ~ <ℤ_ 0>
     ~ native.UInt64
 -->   ℕ
-    ~ <PosInt 0 LittleEndian>
+    ~ <PosInt 0 Endianness>
     ~ [~<LengthPrefix native.UInt64>   <Digit 0> ~<ℤ_ 0>~ native.UInt64 ]
 = ```
     dst->len = 1;
@@ -18,9 +20,41 @@ morph nat_as_pos_to_u64 : ∀Endianness
       ℕ
     ~ <PosInt 0 Endianness>
     ~ [~<LengthPrefix native.UInt64>   <Digit 0> ~<ℤ_ 0>~ native.UInt64 ]
--->
-      ℕ
+-->   ℕ
     ~ <ℤ_ 0>
+    ~ native.UInt64
+= ```
+    if( src->len == 0 )
+        *dst = 0;
+    else if ( src->len == 1 )
+        *dst = src->items[0];
+    else
+    {
+        fprintf(stderr, "Variable Length Integer too large for UInt64");
+        return -1;
+    }
+```;
+
+
+
+morph int_as_u64_to_pos : ∀N:ℕ ∀Endianness
+      <ℤ_ N>
+    ~ native.UInt64
+-->   <ℤ_ N>
+    ~ ℕ
+    ~ <PosInt N Endianness>
+    ~ [~<LengthPrefix native.UInt64>   <Digit N> ~<ℤ_ N>~ native.UInt64 ]
+= ```
+    dst->len = 1;
+    dst->items[0] = *src;
+```;
+
+morph int_as_pos_to_u64 : ∀N:ℕ ∀Endianness
+      <ℤ_ N>
+    ~ ℕ
+    ~ <PosInt N Endianness>
+    ~ [~<LengthPrefix native.UInt64>   <Digit N> ~<ℤ_ N>~ native.UInt64 ]
+-->   <ℤ_ N>
     ~ native.UInt64
 = ```
     if( src->len == 0 )
