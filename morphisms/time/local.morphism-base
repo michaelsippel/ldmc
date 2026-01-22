@@ -1,0 +1,11 @@
+```
+```
+
+morph local_meantime_longitude : ∀SrcLongitude:ℝ  ∀DstLongitude:ℝ
+    DayTime ~ <LocalMeanTime SrcLongitude> ~ SolarDays ~ Angle ~ Turns ~ ℝ ~ native.Float64
+--> DayTime ~ <LocalMeanTime DstLongitude> ~ SolarDays ~ Angle ~ Turns ~ ℝ ~ native.Float64
+= ```
+    /* todo:  In type Parameters, correctly type Longitude ~ Angle ~ Turns ~ ℝ */
+
+    *dst = *src - SrcLongitude + DstLongitude;
+```;

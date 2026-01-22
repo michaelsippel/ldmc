@@ -1,0 +1,9 @@
+```
+```
+
+morph length_as_nautical_mile_to_meter :
+    Length ~ NauticalMiles ~ ℝ ~ native.Float64
+--> Length ~ SI.Meters ~ ℝ ~ native.Float64
+= ```
+    *dst = *src * 1852.0;
+```;

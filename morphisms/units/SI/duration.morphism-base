@@ -1,0 +1,92 @@
+```
+```
+
+morph duration_as_SI_days_to_SI_hours :
+    Duration ~ SI.Days ~ ℝ ~ native.Float64
+--> Duration ~ SI.Hours ~ ℝ ~ native.Float64
+= ```
+    *dst = *src * 24.0;
+```;
+
+morph duration_as_SI_hours_to_SI_days :
+    Duration ~ SI.Hours ~ ℝ ~ native.Float64
+--> Duration ~ SI.Days ~ ℝ ~ native.Float64
+= ```
+    *dst = *src / 24.0;
+```;
+
+
+
+morph duration_as_sideral_days_to_SI_seconds :
+    Duration ~ MeanSideralDays ~ Angle ~ Turns ~ ℝ ~ native.Float64
+--> Duration ~ SI.Seconds ~ ℝ ~ native.Float64
+= ```
+    *dst = *src * 86164.0905;
+```;
+morph duration_as_SI_seconds_to_sideral_days :
+    Duration ~ SI.Seconds ~ Angle ~ Turns ~ ℝ ~ native.Float64
+--> Duration ~ MeanSideralDays ~ ℝ ~ native.Float64
+= ```
+    *dst = *src / 86164.0905;
+```;
+
+
+
+morph duration_as_si_years_to_hours :
+    Duration ~ SI.Years ~ ℝ ~ native.Float64
+--> Duration ~ SI.Seconds ~ ℝ ~ native.Float64
+= ```
+    *dst = *src * 8600.0;
+```;
+morph duration_as_si_hours_to_years :
+    Duration ~ SI.Secods ~ ℝ ~ native.Float64
+--> Duration ~ SI.Years ~ ℝ ~ native.Float64
+= ```
+    *dst = *src / 8600.0;
+```;
+
+
+morph duration_as_hours_to_minutes :
+      Duration ~ SI.Hours ~ ℝ ~ native.Float64
+-->   Duration ~ SI.Minutes ~ ℝ ~ native.Float64
+= ```
+    *dst = *src * 60.0;
+```;
+
+morph duration_as_minutes_to_hours :
+      Duration ~ SI.Minutes ~ ℝ ~ native.Float64
+-->   Duration ~ SI.Hours ~ ℝ ~ native.Float64
+= ```
+    *dst = *src / 60.0;
+```;
+
+
+
+morph duration_as_minutes_to_seconds :
+      Duration ~ SI.Minutes ~ ℝ ~ native.Float64
+-->   Duration ~ SI.Seconds ~ ℝ ~ native.Float64
+= ```
+    *dst = *src * 60.0;
+```;
+
+morph duration_as_seconds_to_minutes :
+      Duration ~ SI.Seconds ~ ℝ ~ native.Float64
+-->   Duration ~ SI.Minutes ~ ℝ ~ native.Float64
+= ```
+    *dst = *src / 60.0;
+```;
+
+
+
+morph year_as_SI_to_seconds :
+    Duration ~ SI.Year ~ ℝ ~ native.Float64
+--> Duration ~ SI.Seconds ~ ℝ ~ native.Float64
+= ```
+    *dst = *src * 86400.0;
+```;
+morph year_as_seconds_to_SI :
+    Duration ~ SI.Seconds ~ ℝ ~ native.Float64
+--> Duration ~ SI.Years ~ ℝ ~ native.Float64
+= ```
+    *dst = *src / 86400.0;
+```;

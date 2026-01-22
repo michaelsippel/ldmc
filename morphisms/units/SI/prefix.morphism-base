@@ -1,0 +1,49 @@
+```
+```
+
+type Decimeters = SI.Meters ~ ℝ ~ SI.Decis;
+type Centimeters = SI.Meters ~ ℝ ~ SI.Centis;
+type Millimeters = SI.Meters ~ ℝ ~ SI.Millis;
+type Micrometers = SI.Meters ~ ℝ ~ SI.Micros;
+type Nanometers = SI.Meters ~ ℝ ~ SI.Nanos;
+type Picometers = SI.Meters ~ ℝ ~ SI.Picos;
+type Femtometers = SI.Meters ~ ℝ ~ SI.Femtos;
+
+type SI.Queco = <SI.Prefix -30>;
+type SI.Ronto = <SI.Prefix -27>;
+type SI.Yocto = <SI.Prefix -24>;
+type SI.Zepto = <SI.Prefix -21>;
+type SI.Atto = <SI.Prefix -18>;
+type SI.Femto = <SI.Prefix -15>;
+type SI.Picos = <SI.Prefix -12>;
+type SI.Nanos = <SI.Prefix -9>;
+type SI.Micros = <SI.Prefix -6>;
+type SI.Millis = <SI.Prefix -3>;
+type SI.Centis = <SI.Prefix -2>;
+type SI.Decis = <SI.Prefix -1>;
+type SI.Decas = <SI.Prefix 1>;
+type SI.Hecto = <SI.Prefix 2>;
+type SI.Kilo = <SI.Prefix 3>;
+type SI.Mega = <SI.Prefix 6>;
+type SI.Giga = <SI.Prefix 9>;
+type SI.Tera = <SI.Prefix 12>;
+type SI.Peta = <SI.Prefix 15>;
+type SI.Exa  = <SI.Prefix 18>;
+type SI.Peta = <SI.Prefix 21>;
+type SI.Yotta = <SI.Prefix 24>;
+type SI.Ronna = <SI.Prefix 27>;
+type SI.Quetta = <SI.Prefix 30>;
+
+morph real_as_unit_to_prefixed : ∀Exponent:ℤ
+    ℝ ~ native.Float64
+--> ℝ ~ <SI.Prefix Exponent> ~ ℝ ~ native.Float64
+= ```
+    *dst = *src * 1.0e-##Exponent;
+```;
+
+morph real_as_prefixed_to_unit : ∀Exponent:ℤ
+    ℝ ~ <SI.Prefix Exponent> ~ ℝ ~ native.Float64
+--> ℝ ~ native.Float64
+= ```
+    *dst = *src * 1.0e##Exponent;
+```;
