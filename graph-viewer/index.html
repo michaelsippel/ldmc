@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Morphism Graph</title>
+        <script src="script/base_url.js"></script>
+        <script src="script/theme.js"></script>
+        <script src="script/helpers.js"></script>
+        <script src="script/pane.js"></script>
+        <script src="script/node_info.js"></script>
+        <script src="script/examples.js"></script>
+        <script src="script/graph/data.js"></script>
+        <script src="script/graph/display.js"></script>
+        <script src="script/graph/request.js"></script>
+        <script src="script/graph/physics.js"></script>
+        <script src="script/graph/toolbar.js"></script>
+        <link rel="stylesheet" href="style/base.css" />
+        <link rel="stylesheet" href="style/toolbar.css" />
+        <link rel="stylesheet" href="style/graph.css" />
+        <link rel="stylesheet" href="style/types.css" />
+        <link rel="stylesheet" href="style/modal.css" />
+
+        <script src="script/thirdparty/highlight.min.js"></script>
+        <link
+            rel="stylesheet"
+            href="script/thirdparty/styles/default.min.css"
+        />
+    </head>
+
+    <body>
+        <div id="search-main-pane" class="pane">
+        </div>
+
+        <div id="right-toolbar">
+            <div id="anim-control" class="toolbar">
+                <button
+                    id="dark-theme-button"
+                    title="Dark Mode"
+                    onclick="toggle_theme();"
+                >
+                    🌙&#xFE0E;
+                </button>
+                <button
+                    id="enable-physics-button"
+                    title="Enable Physics"
+                    class="clicked"
+                    onclick="morph_toolbar.toggle_physics();"
+                >
+                    ⏧&#xFE0E;
+                </button>
+                <button
+                    id="reset-graph-button"
+                    title="Reset Graph"
+                    onclick="morph_toolbar.reset_graph();"
+                >
+                    ⏹&#xFE0E;
+                </button>
+                <button
+                    id="play-pause-button"
+                    title="Play/Pause"
+                    onclick="morph_toolbar.toggle_animation();"
+                >
+                    ⏸&#xFE0E;
+                </button>
+                <span id="text-anim-count">Time: --</span>
+            </div>
+        </div>
+
+        <div id="pane-toolbar">
+            <div id="morphbase-toolbar" class="toolbar" style="display: none">
+                <button
+                    id="base-refresh-button"
+                    class="reload"
+                    alt="Reload Morphism Base"
+                >
+                    &#x21bb;&#xFE0E;
+                </button>
+            </div>
+
+            <div id="search-toolbar" class="toolbar">
+                <div id="morphism-graph-query">
+                    <div id="morph-input">
+                        <div class="suggestions">
+                            Examples:
+                            <ul class="examples">
+                                <li>
+                                    <button
+                                        id="clear-morphdecl"
+                                        onclick="clear_morph_decl();"
+                                    >
+                                        (Clear)
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        id="example-angle"
+                                        onclick="insert_angle_example();"
+                                    >
+                                        Angle
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        id="example-temp1"
+                                        onclick="insert_temp_example();"
+                                    >
+                                        Temperature
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        id="example-temp-pt100"
+                                        onclick="insert_pt100_example();"
+                                    >
+                                        PT100
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        id="example-energy"
+                                        onclick="insert_energy_example();"
+                                    >
+                                        Energy
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        id="example-radix"
+                                        onclick="insert_radix_example();"
+                                    >
+                                        Radix
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        id="example-color"
+                                        onclick="insert_color_example();"
+                                    >
+                                        Color
+                                    </button>
+                                </li>
+                                <li>
+                                    <button
+                                        id="example-month"
+                                        onclick="insert_month_example();"
+                                    >
+                                        Month
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <form id="morph-form" method="post">
+                            <textarea
+                                id="morphdecl"
+                                name="morph_decl"
+                                style="
+                                    font-size: 16px;
+                                    width: 700px;
+                                    height: 280px;
+                                "
+                                placeholder="Morphism Declaration ...
+    `morphname` : `srcType` --> `dstType`
+    where `morphname` is a valid C function name
+    and `srcType`, `dstType` are Ladder-Types."
+                                autocomplete="off"
+                                autocorrect="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                onchange="morph_toolbar.clear_search_state();"
+                            ></textarea>
+                        </form>
+                        <button
+                            class="custom-submit-button"
+                            title="Search Morphism"
+                            onclick="morph_toolbar.submitSearchRequest();"
+                        >
+                            ◎&#xFE0E;
+                        </button>
+                    </div>
+
+                    <div id="result-bar">
+                        <div
+                            id="text-search-result"
+                            style="display: inline-block"
+                        ></div>
+
+                        <div id="code-gen" class="greyed-out">
+                            <button
+                                disabled
+                                class="button"
+                                type="submit"
+                                id="get-code-button"
+                                onclick="morph_toolbar.get_code();"
+                            >
+                                ⚙&#xFE0E; Get C Code
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="node-info-box" class="toolbar">
+            <header>&#9432; Context<br /></header>
+            <hr />
+            <div id="node-info-text"></div>
+        </div>
+
+        <div id="code-preview" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span
+                        class="close"
+                        onclick="document.getElementById('code-preview').style.display='none';"
+                        >&times;</span
+                    >
+                </div>
+
+                <div class="modal-body">
+                    <pre><code id="code-content" class="language-c">...</code></pre>
+
+                    <div class="modal-footer">
+                        <p id="code-caption" class="caption"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

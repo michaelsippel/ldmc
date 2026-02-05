@@ -4,6 +4,9 @@ use {
     }, laddertypes::{morphism::MorphismType, parser::*, BimapTypeDict, ContextPtr, LayeredContext, TypeKind, TypeTerm}, std::sync::{Arc, RwLock}
 };
 
+// todo: lexer with ladder-type tokens,
+// todo: parse type definitions
+
 /* morphism-base text format:
  *     NAME '(' [TYPE-ARG-NAME ':' Kind]  ')'
  *     where

@@ -10,6 +10,7 @@ use {
     }, std::{collections::HashMap, ops::Deref}
 };
 
+#[derive(Clone)]
 pub struct LdmcCTargetMorph {
     ctx: ContextPtr,
     header_blocks: Vec< String >,
