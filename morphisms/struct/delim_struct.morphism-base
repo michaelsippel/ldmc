@@ -1,0 +1,45 @@
+```
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+```
+
+morph parse_delim_struct : ∀Delim:Char~Ascii~native.UInt8
+    {~[[Char]] a: [Char]; b: [Char]; }
+    ~ <SepSeq Delim Char>
+    ~ [~<ValueTerminated 0> Char~Ascii~native.UInt8]
+--> {
+        a: <Ref [~<ValueTerminated 0> Char~Ascii~native.UInt8]> ~ native.Address;
+        b: <Ref [~<ValueTerminated 0> Char~Ascii~native.UInt8]> ~ native.Address;
+    }
+= ```
+    // first determine length
+    unsigned a_len = 0;
+    unsigned b_len = 0;
+    uint8_t * a = src;
+    uint8_t * b = NULL;
+
+    while( a[a_len] ) {
+        if( a[a_len] == Delim ) {
+            break;
+        }
+        a_len++;
+    }
+
+    b = &a[a_len+1];
+    while( b[b_len] ) {
+        if( b[b_len] == Delim ) {
+            break;
+        }
+        b_len++;
+    }
+
+    dst->a = malloc(a_len+1);
+    dst->b = malloc(b_len+1);
+
+    strncpy(dst->a, a, a_len);
+    strncpy(dst->b, b, b_len);
+
+    printf("a(%d) = %s\n", a_len, dst->a);
+    printf("b(%d) = %s\n", b_len, dst->b);
+```;

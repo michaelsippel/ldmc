@@ -62,7 +62,7 @@ impl LdmcCTargetMorph {
     pub fn add_type(&mut self, ty: TypeTerm) {
         let ty = ty.normalize().strip();
         if ! self.active_types.contains(&ty) {
-            eprintln!("add type {}", ty.pretty(&mut self.ctx,0));
+            //eprintln!("add type {}", ty.pretty(&mut self.ctx,0));
             self.active_types.push(ty.clone());
 
             let (ht,ft) = ty.get_floor_type();
@@ -139,7 +139,7 @@ impl LdmcCTargetMorph {
         morph: MorphismInstance<LdmcPrimMorph>,
     ) -> Result<(HashMapSubst, LdmcPrimMorph), ()> {
         let (σs, new_inst) = self.bake_morphism(TypeTerm::unit(), σ.clone(), morph)?;
-        eprintln!("add inst: σs.len() = {}", σs.len());
+        //eprintln!("add inst: σs.len() = {}", σs.len());
         if ! self.active_morphisms.contains(&(σs.clone(), new_inst.clone())) {
             self.active_morphisms.push((σs.clone(), new_inst.clone()));
         }
@@ -193,7 +193,7 @@ impl LdmcCTargetMorph {
         let ty = morph_inst.get_type();
         let symbol = encode_morph_type_to_symbol(&self.ctx, &ty.clone().apply_subst(&σ0).apply_subst(&self.ctx));
 
-        eprintln!("BAKE {}", symbol);
+        //eprintln!("BAKE {}", symbol);
 
         match &morph_inst {
             MorphismInstance::Id { τ } => {

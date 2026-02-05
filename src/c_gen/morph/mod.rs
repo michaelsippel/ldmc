@@ -40,9 +40,9 @@ impl LdmcPrimMorph {
         let mut s = String::new();
         let symbol = self.instantiated_symbol_name(ctx, σs);
 
-        eprintln!("generate instantiation:");
+        //eprintln!("generate instantiation:");
         let ty = self.get_type().apply_subst(σs).apply_subst(ctx);
-        eprintln!("full type: {}   ---->    {}", ty.src_type.pretty(&mut ctx.clone(), 0),  ty.dst_type.pretty(&mut ctx.clone(),0));
+        //eprintln!("full type: {}   ---->    {}", ty.src_type.pretty(&mut ctx.clone(), 0),  ty.dst_type.pretty(&mut ctx.clone(),0));
         //let ty = ty.strip_common_rungs();
         //eprintln!("stripped type:  {}   ---->    {}", ty.src_type.pretty(&mut Γ.clone(), 0),  ty.dst_type.pretty(&mut Γ.clone(),0));
 

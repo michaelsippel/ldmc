@@ -1,0 +1,16 @@
+```
+```
+
+morph julian_day_to_mean_solar_years :
+    JulianDays ~ ℝ ~ native.Float64
+--> Duration ~ MeanSolarYears ~ UT1 ~ EarthRotation ~ Angle ~ Turns ~ ℝ ~ native.Float64
+= ```
+    *dst = (0.7790572732640 + 1.00273781191135448 * (*src - 2451545.0));
+```;
+
+morph julian_date_to_gregorian_date :
+    Duration ~ MeanJulianYears ~ ℝ ~ native.Float64
+--> Duration ~ JulianDays ~ ℝ ~ native.Float64
+= ```
+    *dst = *src * 365.25;
+```;

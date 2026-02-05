@@ -4,11 +4,10 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rocket = { version = "0.5.1", features = ["json"] }
-chumsky = "0.9.0"
-ariadne = "0.2"
 laddertypes = { path = "../lib-laddertypes", features = ["pretty"] }
+tiny-diagnostics = { path = "../lib-tinydiagnostics" }
 tiny-ansi = { version = "0.1.0" }
 clap = { version = "4.5.37", features = ["derive"] }
 walkdir = "2.5.0"
+rocket = { version = "0.5.1", features = ["json"] }
 serde = "*"
